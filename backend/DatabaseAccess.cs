@@ -1,4 +1,3 @@
-
 using Microsoft.Data.Sqlite;
 
 public class InventoryItem
@@ -6,6 +5,9 @@ public class InventoryItem
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public int? ParentId { get; set; }
+    public List<InventoryItem> Children { get; set; } = new List<InventoryItem>();
+    public List<CustomField> Fields { get; set; } = new List<CustomField>();
+    public List<InventoryNotification> Notification { get; set; } = new List<InventoryNotification>();
 }
 
 
@@ -164,7 +166,7 @@ public class InventoryDatabase
         return items;
     }
 
-    public bool UpdateItem(int id, string name)
+    public bool UpdateItemName(int id, string name)
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
@@ -371,4 +373,81 @@ public class InventoryDatabase
         return command.ExecuteNonQuery() > 0;
     }
 
+
+    public List<InventoryItem> GetChildren(int parentId)
+    {
+        var children = new List<InventoryItem>();
+
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+
+        command.CommandText = """
+            SELECT Id, Name, ParentId
+            FROM Items
+            WHERE ParentId = $parentId
+            ORDER BY Id;
+            """;
+
+        command.Parameters.AddWithValue("$parentId", parentId);
+
+        using var reader = command.ExecuteReader();
+
+        while (reader.Read())
+        {
+            children.Add(new InventoryItem
+            {
+                Id = reader.GetInt32(0),
+                Name = reader.GetString(1),
+                ParentId = reader.IsDBNull(2)
+                    ? null
+                    : reader.GetInt32(2)
+            });
+        }
+
+        return children;
+    }
+
+
+    public void PopulateItem(InventoryItem item)
+    {
+        item.Fields = GetCustomFields(item.Id);
+        item.Notification = GetNotifications(item.Id);
+
+        item.Children = GetChildren(item.Id);
+    }
+
+
+    public List<InventoryItem> GetAllSystems()
+    {
+        var systems = new List<InventoryItem>();
+
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+
+        command.CommandText = """
+            SELECT Id, Name, ParentId
+            FROM Items
+            WHERE ParentId IS NULL
+            ORDER BY Id;
+            """;
+
+        using var reader = command.ExecuteReader();
+
+        while (reader.Read())
+        {
+            systems.Add(new InventoryItem
+            {
+                Id = reader.GetInt32(0),
+                Name = reader.GetString(1),
+                ParentId = null
+            });
+        }
+
+        foreach (var system in systems)
+        {
+            PopulateItem(system);
+        }
+
+        return systems;
+    }
 }
