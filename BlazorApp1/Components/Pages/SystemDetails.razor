@@ -4,11 +4,20 @@
 
 <h1>System Details</h1>
 
-<div class="d-flex flex-row justify-content-between align-items-center gap-3 p-3 border">
-    <div class="bg-primary text-white p-3">Left Box</div>
-    <div class="bg-success text-white p-3">Middle Box</div>
-    <div class="bg-danger text-white p-3">Right Box</div>
-</div>
+<section class="system-info">
+    <!--This should be a horizontal box containing a header and a button to create a new component -->
+    <section class="header-bar">
+        <h2>Components</h2>
+        <button>Add Component</button>
+    </section>
+    <!-- This section should include the system's components -->
+    <!-- If the user clicks on a componet, the components' fields should be shown along with the button to add a field-->
+    <section class="compoent-container">
+        <ComponentCard Title="Battery"/>
+        <ComponentCard Title="Wheels" />
+    </section>
+</section>
+
 
 @code {
     [Parameter]
