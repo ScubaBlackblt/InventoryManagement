@@ -1,10 +1,10 @@
 {
   "version": 2,
-  "dgSpecHash": "eowbupexZuc=",
+  "dgSpecHash": "/4etsXW6Myc=",
   "success": true,
-  "projectFilePath": "c:\\Users\\rbtat\\OneDrive\\Desktop\\PFW\\Fall 2026\\SE\\InventoryManagement\\BlazorApp1\\BlazorApp1.csproj",
+  "projectFilePath": "C:\\School\\Software Engineering\\InventoryManagement\\BlazorApp1\\BlazorApp1.csproj",
   "expectedPackageFiles": [
-    "C:\\Users\\rbtat\\.nuget\\packages\\microsoft.aspnetcore.app.internal.assets\\10.0.14\\microsoft.aspnetcore.app.internal.assets.10.0.14.nupkg.sha512"
+    "C:\\Users\\Scuba\\.nuget\\packages\\microsoft.aspnetcore.app.internal.assets\\10.0.13\\microsoft.aspnetcore.app.internal.assets.10.0.13.nupkg.sha512"
   ],
   "logs": []
 }
