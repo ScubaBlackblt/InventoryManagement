@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -31,16 +32,45 @@ public class InventoryNotification
 public class InventoryDatabase
 {
     private readonly string _connectionString;
+    private readonly string _databasePath;
+    private readonly string _backupPath;
 
     public InventoryDatabase(string databasePath)
     {
+        _databasePath = Path.GetFullPath(databasePath);
+        _backupPath = Path.Combine(
+            Path.GetDirectoryName(_databasePath)!,
+            Path.GetFileNameWithoutExtension(_databasePath) + "_Backup.db");
+
         _connectionString = new SqliteConnectionStringBuilder
         {
-            DataSource = databasePath,
+            DataSource = _databasePath,
             ForeignKeys = true
         }.ToString();
 
+        // Check the existing primary BEFORE running migrations/backfilling
+        // checksums. Otherwise, a missing checksum could be regenerated from
+        // damaged data and incorrectly make that data appear valid.
+        if (File.Exists(_backupPath))
+        {
+            try
+            {
+                VerifyDatabaseIntegrity();
+            }
+            catch
+            {
+                if (!RestoreBackup())
+                    throw new InvalidDataException(
+                        "The primary database is invalid and no usable backup was found.");
+            }
+        }
+
+        // For a brand-new database (or an older schema), initialize/migrate it.
         InitializeDatabase();
+
+        // Establish the first recovery point after initialization.
+        if (!File.Exists(_backupPath))
+            CreateBackup();
     }
 
     private SqliteConnection OpenConnection()
@@ -307,6 +337,7 @@ public class InventoryDatabase
         }
 
         transaction.Commit();
+        CreateBackup();
         return id;
     }
 
@@ -408,6 +439,7 @@ public class InventoryDatabase
 
         bool changed = update.ExecuteNonQuery() > 0;
         transaction.Commit();
+        if (changed) CreateBackup();
         return changed;
     }
 
@@ -417,7 +449,9 @@ public class InventoryDatabase
         using var command = connection.CreateCommand();
         command.CommandText = "DELETE FROM Items WHERE Id = $id;";
         command.Parameters.AddWithValue("$id", id);
-        return command.ExecuteNonQuery() > 0;
+        bool changed = command.ExecuteNonQuery() > 0;
+        if (changed) CreateBackup();
+        return changed;
     }
 
     public int AddCustomField(int itemId, string field, string value)
@@ -451,6 +485,7 @@ public class InventoryDatabase
         }
 
         transaction.Commit();
+        CreateBackup();
         return id;
     }
 
@@ -509,7 +544,9 @@ public class InventoryDatabase
         command.Parameters.AddWithValue("$checksum",
             GenerateChecksum(fieldId, itemId, field, value));
 
-        return command.ExecuteNonQuery() > 0;
+        bool changed = command.ExecuteNonQuery() > 0;
+        if (changed) CreateBackup();
+        return changed;
     }
 
     public bool DeleteCustomField(int itemId, int fieldId)
@@ -522,7 +559,9 @@ public class InventoryDatabase
             """;
         command.Parameters.AddWithValue("$itemId", itemId);
         command.Parameters.AddWithValue("$fieldId", fieldId);
-        return command.ExecuteNonQuery() > 0;
+        bool changed = command.ExecuteNonQuery() > 0;
+        if (changed) CreateBackup();
+        return changed;
     }
 
     public int AddNotification(int itemId, string notification, string date)
@@ -557,6 +596,7 @@ public class InventoryDatabase
         }
 
         transaction.Commit();
+        CreateBackup();
         return id;
     }
 
@@ -617,7 +657,9 @@ public class InventoryDatabase
         command.Parameters.AddWithValue("$checksum",
             GenerateChecksum(notificationId, itemId, notification, date));
 
-        return command.ExecuteNonQuery() > 0;
+        bool changed = command.ExecuteNonQuery() > 0;
+        if (changed) CreateBackup();
+        return changed;
     }
 
     public bool DeleteNotification(int itemId, int notificationId)
@@ -630,7 +672,9 @@ public class InventoryDatabase
             """;
         command.Parameters.AddWithValue("$itemId", itemId);
         command.Parameters.AddWithValue("$notificationId", notificationId);
-        return command.ExecuteNonQuery() > 0;
+        bool changed = command.ExecuteNonQuery() > 0;
+        if (changed) CreateBackup();
+        return changed;
     }
 
     // Returns only immediate children. Their fields, notifications, and
@@ -716,11 +760,27 @@ public class InventoryDatabase
         return systems;
     }
 
-    // Checks every row without retaining the whole database in memory.
-    // Returns true when all rows pass; throws InvalidDataException on failure.
+    // Checks SQLite's internal structure and every row checksum.
+    // This overload is also used to validate a backup before trusting it.
     public bool VerifyDatabaseIntegrity()
     {
         using var connection = OpenConnection();
+        return VerifyDatabaseIntegrity(connection);
+    }
+
+    private static bool VerifyDatabaseIntegrity(SqliteConnection connection)
+    {
+        using (var integrityCommand = connection.CreateCommand())
+        {
+            integrityCommand.CommandText = "PRAGMA integrity_check;";
+            string? result = Convert.ToString(integrityCommand.ExecuteScalar());
+
+            if (!string.Equals(result, "ok", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException(
+                    $"SQLite integrity check failed: {result ?? "No result"}");
+            }
+        }
 
         using (var command = connection.CreateCommand())
         {
@@ -775,4 +835,151 @@ public class InventoryDatabase
 
         return true;
     }
+
+    /// <summary>
+    /// Creates a consistent SQLite snapshot in a temporary file, verifies it,
+    /// and only then replaces the previous known-good backup.
+    /// Call this after a complete logical write operation has committed.
+    /// </summary>
+    public void CreateBackup()
+    {
+        // Never overwrite a known-good backup with data that fails validation.
+        VerifyDatabaseIntegrity();
+
+        string temporaryBackupPath = _backupPath + ".tmp";
+
+        try
+        {
+            if (File.Exists(temporaryBackupPath))
+                File.Delete(temporaryBackupPath);
+
+            using (var source = OpenConnection())
+            using (var destination = new SqliteConnection(
+                new SqliteConnectionStringBuilder
+                {
+                    DataSource = temporaryBackupPath,
+                    ForeignKeys = true
+                }.ToString()))
+            {
+                destination.Open();
+                source.BackupDatabase(destination);
+            }
+
+            // Validate the new snapshot before promoting it to the backup.
+            using (var backupConnection = new SqliteConnection(
+                new SqliteConnectionStringBuilder
+                {
+                    DataSource = temporaryBackupPath,
+                    ForeignKeys = true
+                }.ToString()))
+            {
+                backupConnection.Open();
+                VerifyDatabaseIntegrity(backupConnection);
+            }
+
+            // Atomic replacement on the same volume in normal filesystem setups.
+            File.Move(temporaryBackupPath, _backupPath, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryBackupPath))
+                File.Delete(temporaryBackupPath);
+        }
+    }
+
+    /// <summary>
+    /// Restores the primary database from the backup only if the backup itself
+    /// passes SQLite integrity_check and all row checksums.
+    /// Ensure the application has closed other database connections first.
+    /// </summary>
+    public bool RestoreBackup()
+    {
+        if (!File.Exists(_backupPath))
+            return false;
+
+        // Validate the backup before using it as a recovery source.
+        using (var backupConnection = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = _backupPath,
+                ForeignKeys = true,
+                Mode = SqliteOpenMode.ReadOnly
+            }.ToString()))
+        {
+            backupConnection.Open();
+            VerifyDatabaseIntegrity(backupConnection);
+        }
+
+        string restorePath = _databasePath + ".restore";
+
+        try
+        {
+            if (File.Exists(restorePath))
+                File.Delete(restorePath);
+
+            // Build a restored copy first, leaving the current primary untouched
+            // until the backup has been copied successfully.
+            using (var backupConnection = new SqliteConnection(
+                new SqliteConnectionStringBuilder
+                {
+                    DataSource = _backupPath,
+                    ForeignKeys = true,
+                    Mode = SqliteOpenMode.ReadOnly
+                }.ToString()))
+            using (var restoredConnection = new SqliteConnection(
+                new SqliteConnectionStringBuilder
+                {
+                    DataSource = restorePath,
+                    ForeignKeys = true
+                }.ToString()))
+            {
+                backupConnection.Open();
+                restoredConnection.Open();
+                backupConnection.BackupDatabase(restoredConnection);
+            }
+
+            // Validate the restored copy before replacing the primary.
+            using (var restoredConnection = new SqliteConnection(
+                new SqliteConnectionStringBuilder
+                {
+                    DataSource = restorePath,
+                    ForeignKeys = true,
+                    Mode = SqliteOpenMode.ReadOnly
+                }.ToString()))
+            {
+                restoredConnection.Open();
+                VerifyDatabaseIntegrity(restoredConnection);
+            }
+
+            // No other connections to the primary database should be open here.
+            DeleteSqliteSidecarFiles(_databasePath);
+            File.Move(restorePath, _databasePath, overwrite: true);
+
+            // Confirm the actual primary database is healthy after replacement.
+            VerifyDatabaseIntegrity();
+            return true;
+        }
+        finally
+        {
+            if (File.Exists(restorePath))
+                File.Delete(restorePath);
+        }
+    }
+
+    private static void DeleteSqliteSidecarFiles(string databasePath)
+    {
+        string[] sidecars =
+        {
+            databasePath + "-wal",
+            databasePath + "-shm",
+            databasePath + "-journal"
+        };
+
+        foreach (string sidecar in sidecars)
+        {
+            if (File.Exists(sidecar))
+                File.Delete(sidecar);
+        }
+    }
+
 }
