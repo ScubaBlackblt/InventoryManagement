@@ -11,6 +11,7 @@ public class InventoryItem
     public List<InventoryItem> Children { get; set; } = new();
     public List<CustomField> Fields { get; set; } = new();
     public List<InventoryNotification> Notification { get; set; } = new();
+    public List<InventoryFile> Files { get; set; } = new();
 }
 
 public class CustomField
@@ -27,6 +28,17 @@ public class InventoryNotification
     public int ItemId { get; set; }
     public string Notification { get; set; } = "";
     public string Date { get; set; } = "";
+}
+
+public class InventoryFile
+{
+    public int Id { get; set; }
+    public int ItemId { get; set; }
+    public string FileName { get; set; } = "";
+    public string ContentType { get; set; } = "application/octet-stream";
+
+    // GetFiles returns metadata only. Use GetFile to retrieve the actual bytes.
+    public byte[] Data { get; set; } = Array.Empty<byte>();
 }
 
 public class InventoryDatabase
@@ -152,6 +164,18 @@ public class InventoryDatabase
                     REFERENCES Items(Id)
                     ON DELETE CASCADE
             );
+
+            CREATE TABLE IF NOT EXISTS InventoryFiles (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ItemId INTEGER NOT NULL,
+                FileName TEXT NOT NULL,
+                ContentType TEXT NOT NULL DEFAULT 'application/octet-stream',
+                FileData BLOB NOT NULL,
+                Checksum TEXT,
+                FOREIGN KEY (ItemId)
+                    REFERENCES Items(Id)
+                    ON DELETE CASCADE
+            );
             """;
 
         command.ExecuteNonQuery();
@@ -166,6 +190,7 @@ public class InventoryDatabase
         EnsureChecksumColumn(connection, "Items");
         EnsureChecksumColumn(connection, "CustomFields");
         EnsureChecksumColumn(connection, "Notifications");
+        EnsureChecksumColumn(connection, "InventoryFiles");
     }
 
     private static void EnsureChecksumColumn(SqliteConnection connection, string table)
@@ -296,6 +321,44 @@ public class InventoryDatabase
             update.Transaction = transaction;
             update.CommandText = "UPDATE Notifications SET Checksum = $checksum WHERE Id = $id;";
             update.Parameters.AddWithValue("$checksum", GenerateChecksum(id, itemId, notification, date));
+            update.Parameters.AddWithValue("$id", id);
+            update.ExecuteNonQuery();
+        }
+
+        // Existing files are migrated with a checksum based on their complete
+        // metadata and contents. Existing non-empty checksums are never replaced.
+        while (true)
+        {
+            int id, itemId;
+            string fileName, contentType;
+            byte[] fileData;
+
+            using (var select = connection.CreateCommand())
+            {
+                select.Transaction = transaction;
+                select.CommandText = """
+                    SELECT Id, ItemId, FileName, ContentType, FileData
+                    FROM InventoryFiles
+                    WHERE Checksum IS NULL OR Checksum = ''
+                    LIMIT 1;
+                    """;
+
+                using var reader = select.ExecuteReader();
+                if (!reader.Read())
+                    break;
+
+                id = reader.GetInt32(0);
+                itemId = reader.GetInt32(1);
+                fileName = reader.GetString(2);
+                contentType = reader.GetString(3);
+                fileData = (byte[])reader["FileData"];
+            }
+
+            using var update = connection.CreateCommand();
+            update.Transaction = transaction;
+            update.CommandText = "UPDATE InventoryFiles SET Checksum = $checksum WHERE Id = $id;";
+            update.Parameters.AddWithValue("$checksum",
+                GenerateChecksum(id, itemId, fileName, contentType, fileData));
             update.Parameters.AddWithValue("$id", id);
             update.ExecuteNonQuery();
         }
@@ -677,7 +740,214 @@ public class InventoryDatabase
         return changed;
     }
 
-    // Returns only immediate children. Their fields, notifications, and
+    /// <summary>
+    /// Stores a file's complete contents in SQLite and associates it with an item.
+    /// The content type is optional; unknown file types use application/octet-stream.
+    /// </summary>
+    public int AddFile(
+        int itemId,
+        string fileName,
+        byte[] fileData,
+        string contentType = "application/octet-stream")
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        ArgumentNullException.ThrowIfNull(fileData);
+
+        if (string.IsNullOrWhiteSpace(contentType))
+            contentType = "application/octet-stream";
+
+        using var connection = OpenConnection();
+        using var transaction = connection.BeginTransaction();
+
+        int id;
+
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = """
+                INSERT INTO InventoryFiles
+                    (ItemId, FileName, ContentType, FileData, Checksum)
+                VALUES
+                    ($itemId, $fileName, $contentType, $fileData, '');
+                SELECT last_insert_rowid();
+                """;
+
+            command.Parameters.AddWithValue("$itemId", itemId);
+            command.Parameters.AddWithValue("$fileName", fileName);
+            command.Parameters.AddWithValue("$contentType", contentType);
+            command.Parameters.Add("$fileData", SqliteType.Blob).Value = fileData;
+
+            id = Convert.ToInt32(command.ExecuteScalar());
+        }
+
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = """
+                UPDATE InventoryFiles
+                SET Checksum = $checksum
+                WHERE Id = $id;
+                """;
+            command.Parameters.AddWithValue("$checksum",
+                GenerateChecksum(id, itemId, fileName, contentType, fileData));
+            command.Parameters.AddWithValue("$id", id);
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+        CreateBackup();
+        return id;
+    }
+
+    /// <summary>
+    /// Adds a file from a path. The file is copied into the database;
+    /// the original file can subsequently be moved or deleted.
+    /// </summary>
+    public int AddFile(int itemId, string filePath, string? contentType = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
+        string fullPath = Path.GetFullPath(filePath);
+        string fileName = Path.GetFileName(fullPath);
+        byte[] data = File.ReadAllBytes(fullPath);
+
+        if (string.IsNullOrWhiteSpace(contentType))
+            contentType = GetContentTypeFromExtension(Path.GetExtension(fileName));
+
+        return AddFile(itemId, fileName, data, contentType);
+    }
+
+    /// <summary>
+    /// Returns file metadata for an item without returning file contents.
+    /// Each file's checksum is still verified against its stored contents.
+    /// Use GetFile(itemId, fileId) to retrieve a file's bytes.
+    /// </summary>
+    public List<InventoryFile> GetFiles(int itemId)
+    {
+        var files = new List<InventoryFile>();
+
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+
+        command.CommandText = """
+            SELECT Id, ItemId, FileName, ContentType, FileData, Checksum
+            FROM InventoryFiles
+            WHERE ItemId = $itemId
+            ORDER BY Id;
+            """;
+        command.Parameters.AddWithValue("$itemId", itemId);
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            int id = reader.GetInt32(0);
+            int ownerId = reader.GetInt32(1);
+            string fileName = reader.GetString(2);
+            string contentType = reader.GetString(3);
+            byte[] fileData = (byte[])reader["FileData"];
+            string storedChecksum = reader.IsDBNull(5) ? "" : reader.GetString(5);
+
+            VerifyChecksum(storedChecksum,
+                GenerateChecksum(id, ownerId, fileName, contentType, fileData));
+
+            files.Add(new InventoryFile
+            {
+                Id = id,
+                ItemId = ownerId,
+                FileName = fileName,
+                ContentType = contentType
+            });
+        }
+
+        return files;
+    }
+
+    /// <summary>
+    /// Retrieves one file, including its contents, after verifying its checksum.
+    /// Returns null if the file does not belong to the specified item or does not exist.
+    /// </summary>
+    public InventoryFile? GetFile(int itemId, int fileId)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+
+        command.CommandText = """
+            SELECT Id, ItemId, FileName, ContentType, FileData, Checksum
+            FROM InventoryFiles
+            WHERE Id = $fileId AND ItemId = $itemId;
+            """;
+        command.Parameters.AddWithValue("$itemId", itemId);
+        command.Parameters.AddWithValue("$fileId", fileId);
+
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
+            return null;
+
+        int id = reader.GetInt32(0);
+        int ownerId = reader.GetInt32(1);
+        string fileName = reader.GetString(2);
+        string contentType = reader.GetString(3);
+        byte[] fileData = (byte[])reader["FileData"];
+        string storedChecksum = reader.IsDBNull(5) ? "" : reader.GetString(5);
+
+        VerifyChecksum(storedChecksum,
+            GenerateChecksum(id, ownerId, fileName, contentType, fileData));
+
+        return new InventoryFile
+        {
+            Id = id,
+            ItemId = ownerId,
+            FileName = fileName,
+            ContentType = contentType,
+            Data = fileData
+        };
+    }
+
+    public bool DeleteFile(int itemId, int fileId)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+
+        command.CommandText = """
+            DELETE FROM InventoryFiles
+            WHERE Id = $fileId AND ItemId = $itemId;
+            """;
+        command.Parameters.AddWithValue("$itemId", itemId);
+        command.Parameters.AddWithValue("$fileId", fileId);
+
+        bool changed = command.ExecuteNonQuery() > 0;
+        if (changed)
+            CreateBackup();
+
+        return changed;
+    }
+
+    private static string GetContentTypeFromExtension(string extension)
+    {
+        return extension.ToLowerInvariant() switch
+        {
+            ".pdf" => "application/pdf",
+            ".txt" => "text/plain",
+            ".csv" => "text/csv",
+            ".json" => "application/json",
+            ".xml" => "application/xml",
+            ".zip" => "application/zip",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".gif" => "image/gif",
+            ".bmp" => "image/bmp",
+            ".webp" => "image/webp",
+            ".doc" => "application/msword",
+            ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".xls" => "application/vnd.ms-excel",
+            ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".ppt" => "application/vnd.ms-powerpoint",
+            ".pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            _ => "application/octet-stream"
+        };
+    }
+
+    // Returns only immediate children. Their fields, notifications, files, and
     // descendants are not loaded.
     public List<InventoryItem> GetChildren(int parentId)
     {
@@ -716,12 +986,13 @@ public class InventoryDatabase
         return children;
     }
 
-    // Populates only this item's fields and notifications. Children are
-    // intentionally not fetched; call GetChildren(item.Id) when needed.
+    // Populates only this item's fields, notifications, and file metadata.
+    // Children are intentionally not fetched; call GetChildren(item.Id) when needed.
     public void PopulateItem(InventoryItem item)
     {
         item.Fields = GetCustomFields(item.Id);
         item.Notification = GetNotifications(item.Id);
+        item.Files = GetFiles(item.Id);
     }
 
     // Returns root items only. No descendants or details are loaded.
@@ -830,6 +1101,29 @@ public class InventoryDatabase
 
                 VerifyChecksum(checksum,
                     GenerateChecksum(id, itemId, notification, date));
+            }
+        }
+
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT Id, ItemId, FileName, ContentType, FileData, Checksum
+                FROM InventoryFiles
+                ORDER BY Id;
+                """;
+            using var reader = command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                int id = reader.GetInt32(0);
+                int itemId = reader.GetInt32(1);
+                string fileName = reader.GetString(2);
+                string contentType = reader.GetString(3);
+                byte[] fileData = (byte[])reader["FileData"];
+                string checksum = reader.IsDBNull(5) ? "" : reader.GetString(5);
+
+                VerifyChecksum(checksum,
+                    GenerateChecksum(id, itemId, fileName, contentType, fileData));
             }
         }
 
