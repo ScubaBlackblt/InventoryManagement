@@ -1,25 +1,26 @@
 {
   "format": 1,
   "restore": {
-    "C:\\School\\Software Engineering\\InventoryManagement\\BlazorApp1\\BlazorApp1.csproj": {}
+    "C:\\Users\\harri\\InventoryManagement\\BlazorApp1\\BlazorApp1.csproj": {}
   },
   "projects": {
-    "C:\\School\\Software Engineering\\InventoryManagement\\BlazorApp1\\BlazorApp1.csproj": {
+    "C:\\Users\\harri\\InventoryManagement\\BlazorApp1\\BlazorApp1.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\School\\Software Engineering\\InventoryManagement\\BlazorApp1\\BlazorApp1.csproj",
+        "projectUniqueName": "C:\\Users\\harri\\InventoryManagement\\BlazorApp1\\BlazorApp1.csproj",
         "projectName": "BlazorApp1",
-        "projectPath": "C:\\School\\Software Engineering\\InventoryManagement\\BlazorApp1\\BlazorApp1.csproj",
-        "packagesPath": "C:\\Users\\Scuba\\.nuget\\packages\\",
-        "outputPath": "C:\\School\\Software Engineering\\InventoryManagement\\BlazorApp1\\obj\\",
+        "projectPath": "C:\\Users\\harri\\InventoryManagement\\BlazorApp1\\BlazorApp1.csproj",
+        "packagesPath": "C:\\Users\\harri\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\harri\\InventoryManagement\\BlazorApp1\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Scuba\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\harri\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
         ],
         "sources": {
+          "C:\\Program Files\\dotnet\\library-packs": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -49,7 +50,7 @@
             "Microsoft.AspNetCore.App.Internal.Assets": {
               "suppressParent": "All",
               "target": "Package",
-              "version": "[10.0.13, )",
+              "version": "[10.0.14, )",
               "autoReferenced": true
             }
           },
@@ -72,7 +73,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.402/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.403/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.AspNetCore": "(,10.0.32767]",
             "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

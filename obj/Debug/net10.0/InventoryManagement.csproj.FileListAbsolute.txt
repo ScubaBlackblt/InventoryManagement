@@ -84,3 +84,12 @@ c:\Users\rbtat\OneDrive\Desktop\PFW\Fall 2026\SE\InventoryManagement\obj\Debug\n
 c:\Users\rbtat\OneDrive\Desktop\PFW\Fall 2026\SE\InventoryManagement\obj\Debug\net10.0\InventoryManagement.pdb
 c:\Users\rbtat\OneDrive\Desktop\PFW\Fall 2026\SE\InventoryManagement\obj\Debug\net10.0\InventoryManagement.genruntimeconfig.cache
 c:\Users\rbtat\OneDrive\Desktop\PFW\Fall 2026\SE\InventoryManagement\obj\Debug\net10.0\ref\InventoryManagement.dll
+C:\Users\harri\InventoryManagement\obj\Debug\net10.0\InventoryManagement.csproj.AssemblyReference.cache
+C:\Users\harri\InventoryManagement\obj\Debug\net10.0\InventoryManagement.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\harri\InventoryManagement\obj\Debug\net10.0\InventoryManagement.AssemblyInfoInputs.cache
+C:\Users\harri\InventoryManagement\obj\Debug\net10.0\InventoryManagement.AssemblyInfo.cs
+C:\Users\harri\InventoryManagement\obj\Debug\net10.0\InventoryManagement.csproj.CoreCompileInputs.cache
+C:\Users\harri\InventoryManagement\obj\Debug\net10.0\InventoryManagement.sourcelink.json
+C:\Users\harri\InventoryManagement\obj\Debug\net10.0\InventoryManagement.dll
+C:\Users\harri\InventoryManagement\obj\Debug\net10.0\refint\InventoryManagement.dll
+C:\Users\harri\InventoryManagement\obj\Debug\net10.0\InventoryManagement.pdb

@@ -1,0 +1,45 @@
+
+<div class="component-card" style="border: 1px solid #ccc; padding: 16px; margin: 10px;">
+    <h3>@Title</h3>
+    <p>@Description</p>
+    <button @onclick="ToggleFieldVisibility">More Info</button>
+    
+    <!-- Only show fields if the More info is true -->
+    @if (ShowFields)
+    {
+        <!-- Find the fields that relate to this component and show them -->
+        <section class="field-container">
+            <FieldCard Title="Date Purchase" Value="12/12/2024"/>
+            <FieldCard/>
+        </section>
+    }
+
+</div>
+
+@code {
+    // Parameters pass data from parent to child
+    [Parameter] 
+    public string Title { get; set; } = "Component Name";
+
+    [Parameter] 
+    public string Description { get; set; } = "Default description text for component.";
+
+    [Parameter]
+    public string Id { get; set; } = "0";
+
+    // RenderFragment captures child HTML or components
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    // EventCallback allows the component to communicate back to the parent
+    [Parameter] 
+    public EventCallback<string> OnCardClick { get; set; }
+
+    private bool ShowFields = false;
+
+    private void ToggleFieldVisibility()
+    {
+        ShowFields = !ShowFields;
+        StateHasChanged();
+    }
+}
