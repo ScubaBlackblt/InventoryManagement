@@ -6,13 +6,20 @@
     <!--This should be a horizontal box containing a header and a button to create a new component -->
     <section class="header-bar">
         <h2>Components</h2>
-        <button>Add Component</button>
+        <button @onclick="() => showModal = true">Add Component</button>
     </section>
+    <CreatePopup @bind-IsVisible="showModal" OnSubmit="HandleUserSubmitted" parentID="@Id"/>
+
     <!-- This section should include the system's components -->
     <!-- If the user clicks on a componet, the components' fields should be shown along with the button to add a field-->
-    <section class="compoent-container">
+    <section class="component-container">
         <ComponentCard Title="Battery"/>
         <ComponentCard Title="Wheels" />
+
+        @if (submittedUser != null && submittedUser.Name != null)
+        {
+            <ComponentCard Title="@submittedUser.Name"/>
+        }
     </section>
 </section>
 
@@ -20,4 +27,12 @@
 @code {
     [Parameter]
     public int Id { get; set; }
+
+    private bool showModal = false;
+    private CreatePopup.UserInputModel? submittedUser;
+
+    private void HandleUserSubmitted(CreatePopup.UserInputModel data)
+    {
+        submittedUser = data;
+    }
 }

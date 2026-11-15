@@ -2,7 +2,18 @@
 <div class="component-card" style="border: 1px solid #ccc; padding: 16px; margin: 10px;">
     <h3>@Title</h3>
     <p>@Description</p>
-    <button @onclick="ToggleFieldVisibility">More Info</button>
+
+    @if (!ShowFields)
+    {
+        <button @onclick="ToggleFieldVisibility">More Details</button>
+    }
+    else
+    {
+        <button @onclick="ToggleFieldVisibility">Hide Details</button>
+    }
+
+    <button>Edit</button>
+    <button>Delete</button>
     
     <!-- Only show fields if the More info is true -->
     @if (ShowFields)
@@ -25,7 +36,7 @@
     public string Description { get; set; } = "Default description text for component.";
 
     [Parameter]
-    public string Id { get; set; } = "0";
+    public int Id { get; set; } = 0;
 
     // RenderFragment captures child HTML or components
     [Parameter]

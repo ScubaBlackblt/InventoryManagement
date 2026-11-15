@@ -1,0 +1,71 @@
+@using System.ComponentModel.DataAnnotations
+
+<!-- This is for a SYSTEM or a COMPONENT --> 
+<!-- If parentId is -1, it is a SYSTEM -->
+
+@if (IsVisible)
+{
+    <div class="popup">
+        <EditForm Model="@FormData" OnValidSubmit="HandleValidSubmit">
+            @if (parentID == -1)
+            {
+                <h3>Creating a New System</h3>
+                <br />
+                <label>System Name: </label>
+                
+            }
+            else
+            {
+                <h3>Creating a New Component</h3>
+                <br />
+                <label>Component Name: </label>
+            }
+            <InputText @bind-Value="FormData.Name" />
+            <ValidationMessage For="@(() => FormData.Name)" />
+
+            <button onclick="Cancel">Cancel</button>
+            <button type="submit">Save</button>
+        </EditForm>
+        
+    </div>
+}
+
+
+@code {
+
+    [Parameter] public int parentID { get; set ;} = -1;
+
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
+    [Parameter] public EventCallback<UserInputModel> OnSubmit { get; set; }
+
+    private UserInputModel FormData { get; set; } = new();
+
+    private async Task HandleValidSubmit()
+    {
+
+        await OnSubmit.InvokeAsync(FormData);
+        FormData = new(); // Reset form
+        await Close();
+    }
+
+    private async Task Cancel()
+    {
+        // Cancel the creation
+        FormData = new();
+        await Close();
+    }
+
+    private async Task Close()
+    {
+        // Hide the popup
+        IsVisible = false;
+        await IsVisibleChanged.InvokeAsync(IsVisible);
+    }
+
+    public class UserInputModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        public string Name { get; set; } = string.Empty;
+    }
+}

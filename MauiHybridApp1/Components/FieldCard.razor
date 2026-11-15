@@ -2,6 +2,8 @@
 <div class="field-card" style="border: 1px solid #ccc; padding: 16px; margin: 10px;">
     <h3>@Title</h3>
     <p>@Value</p>
+    <button>Edit</button>
+    <button>Delete</button>
 </div>
 
 @code {
@@ -13,9 +15,9 @@
     public string Value { get; set; } = "Field Value";
 
     [Parameter]
-    public string ParentID { get; set; } = "0";
+    public int ParentID { get; set; } = 0;
 
     [Parameter]
-    public string Id { get; set; } = "0";
+    public int Id { get; set; } = 0;
 
 }
