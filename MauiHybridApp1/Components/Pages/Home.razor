@@ -1,13 +1,19 @@
 ﻿@page "/"
 
 <h1>My Inventory</h1>
-
+<button @onclick="() => showModal = true">Add System</button>
+<CreatePopup @bind-IsVisible="showModal" OnSubmit="HandleUserSubmitted"/>
 <section class="system-container">
     <SystemCard Title="Car" Description="2015 Chevy Equinox" Id="1" />
     <SystemCard Title="Personal Computer" Description="Gaming setup" Id="2" />
 </section>
 
 @code {
+    private bool showModal = false;
+    private CreatePopup.UserInputModel? submittedUser;
 
-    //private List<>
+    private void HandleUserSubmitted(CreatePopup.UserInputModel data)
+    {
+        submittedUser = data;
+    }
 }

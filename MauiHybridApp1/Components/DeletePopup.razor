@@ -2,7 +2,7 @@
 <!-- If parentId is -1, it is a SYSTEM -->
 
 <div class="popup">
-    @if (parentID == "-1")
+    @if (parentID == -1)
     {
         <h2>Are you sure you want to delete this System?</h2>
     }
@@ -19,12 +19,10 @@
 @code {
 
     [Parameter]
-    public string parentID { get; set ;} = "-1";
+    public int parentID { get; set ;} = -1;
 
     [Parameter]
-    public string id { get; set; } = "0";
+    public int id { get; set; } = 0;
 
     private bool isSystem { get; set; } = false;
-
-
 }

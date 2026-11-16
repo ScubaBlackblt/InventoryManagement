@@ -7,12 +7,12 @@
 {
     <div class="popup">
         <EditForm Model="@FormData" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
             @if (parentID == -1)
             {
                 <h3>Creating a New System</h3>
                 <br />
                 <label>System Name: </label>
-                
             }
             else
             {
@@ -22,8 +22,11 @@
             }
             <InputText @bind-Value="FormData.Name" />
             <ValidationMessage For="@(() => FormData.Name)" />
-
-            <button onclick="Cancel">Cancel</button>
+            <br />
+            <label>Description</label>
+            <InputText @bind-Value="FormData.Description"></InputText>
+            <br />
+            <button type="button" onclick="Cancel">Cancel</button>
             <button type="submit">Save</button>
         </EditForm>
         
@@ -67,5 +70,7 @@
     {
         [Required(ErrorMessage = "Name is required.")]
         public string Name { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
     }
 }
