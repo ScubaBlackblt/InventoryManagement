@@ -1,19 +1,81 @@
-﻿@page "/"
+﻿
+@page "/"
+@using InventoryManagment.Data
+@inject InventoryDatabase Database
 
 <h1>My Inventory</h1>
+
 <button @onclick="() => showModal = true">Add System</button>
-<CreatePopup @bind-IsVisible="showModal" OnSubmit="HandleUserSubmitted"/>
-<section class="system-container">
-    <SystemCard Title="Car" Description="2015 Chevy Equinox" Id="1" />
-    <SystemCard Title="Personal Computer" Description="Gaming setup" Id="2" />
-</section>
+
+<CreatePopup @bind-IsVisible="showModal"
+             OnSubmit="HandleUserSubmitted" />
+
+@if (isLoading)
+{
+    <p>Loading inventory...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="error">@errorMessage</p>
+}
+else if (systems.Count == 0)
+{
+    <p>No systems found. Add a system to get started!</p>
+}
+else
+{
+    <section class="system-container">
+        @foreach (var system in systems)
+        {
+            <SystemCard
+                @key="system.Id"
+                Title="@system.Name"
+                Description=""
+                Id="@system.Id.ToString()" />
+        }
+    </section>
+}
 
 @code {
     private bool showModal = false;
-    private CreatePopup.UserInputModel? submittedUser;
+    private bool isLoading = true;
 
-    private void HandleUserSubmitted(CreatePopup.UserInputModel data)
+    private string? errorMessage;
+
+    private List<InventoryItem> systems = new();
+
+    private async Task LoadSystems()
     {
-        submittedUser = data;
+        try
+        {
+#if DEBUG
+            Database.AddTestData();
+#endif
+
+            isLoading = true;
+            errorMessage = null;
+
+            // Load root-level systems from the database.
+            systems = await Task.Run(() => Database.GetAllSystems());
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to load inventory: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSystems();
+    }
+
+    private async Task HandleUserSubmitted(CreatePopup.UserInputModel data)
+    {
+        // Reload the database after adding a system.
+        await LoadSystems();
     }
 }
