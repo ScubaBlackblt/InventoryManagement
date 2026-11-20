@@ -704,6 +704,43 @@ public class InventoryDatabase
         return notifications;
     }
 
+    public List<InventoryNotification> GetAllNotifications()
+    {
+        var notifications = new List<InventoryNotification>();
+
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+
+        command.CommandText = """
+            SELECT Id, ItemId, Notification, Date, Checksum
+            FROM Notifications
+            ORDER BY Date;
+            """;
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            int id = reader.GetInt32(0);
+            int ownerId = reader.GetInt32(1);
+            string notification = reader.GetString(2);
+            string date = reader.GetString(3);
+            string storedChecksum = reader.IsDBNull(4) ? "" : reader.GetString(4);
+
+            VerifyChecksum(storedChecksum,
+                GenerateChecksum(id, ownerId, notification, date));
+
+            notifications.Add(new InventoryNotification
+            {
+                Id = id,
+                ItemId = ownerId,
+                Notification = notification,
+                Date = date
+            });
+        }
+
+        return notifications;
+    }
+
     public bool UpdateNotification(
         int itemId, int notificationId, string notification, string date)
     {

@@ -1,9 +1,81 @@
 @page "/notification"
 
+@using InventoryManagment.Data
+@inject InventoryDatabase Database
+
 <h1>Notifications</h1>
 
-<!-- Notification Container -->
-<section class="notification-container">
-    <NotificationCard Title="Engine" Value="12/12/2024"/>
-    <NotificationCard Title="Computer" Value="11/18/2023"/>
-</section>
+@if (isLoading)
+{
+    <p>Loading inventory...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="error">@errorMessage</p>
+}
+else if (notifications.Count == 0)
+{
+    <p>No notifications found. Add a notification to a component to get started!</p>
+}
+else
+{
+    <!-- Notification Container -->
+    <section class="notification-container">
+        @* <NotificationCard Title="Engine" Value="12/12/2024"/>
+        <NotificationCard Title="Computer" Value="11/18/2023"/> *@
+        @foreach (var notification in notifications)
+        {
+            var item = Database.GetItem(notification.ItemId);
+
+            <NotificationCard
+                @key="notification.Id"
+                Title="@($"{item?.Name ?? "Error Unknown Component"} - {notification.Notification}")"
+                Value="@notification.Date"
+                Id="@notification.Id.ToString()" />
+        }
+    </section>
+}
+
+
+@code {
+    private bool isLoading = true;
+
+    private string? errorMessage;
+
+    private List<InventoryNotification> notifications = new();
+
+    private async Task Loadnotifications()
+    {
+        try
+        {
+#if DEBUG
+            Database.AddTestData();
+#endif
+
+            isLoading = true;
+            errorMessage = null;
+
+            // Load root-level notifications from the database.
+            notifications = await Task.Run(() => Database.GetAllNotifications());
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to load inventory: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Loadnotifications();
+    }
+
+    private async Task HandleUserSubmitted(CreatePopup.UserInputModel data)
+    {
+        // Reload the database after adding a notification.
+        await Loadnotifications();
+    }
+}
