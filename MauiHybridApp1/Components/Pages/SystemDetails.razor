@@ -1,38 +1,223 @@
+
 @page "/system/{Id:int}"
+
+@using InventoryManagment.Data
+@inject InventoryDatabase Database
+@inject NavigationManager NavigationManager
 
 <h1>System Details</h1>
 
-<section class="system-info">
-    <!--This should be a horizontal box containing a header and a button to create a new component -->
-    <section class="header-bar">
-        <h2>Components</h2>
-        <button @onclick="() => showModal = true">Add Component</button>
+@if (isLoading)
+{
+    <p>Loading system information...</p>
+}
+else if (currentItem == null)
+{
+    <p>System not found.</p>
+}
+else
+{
+    <h2>@currentItem.Name</h2>
+
+    <section class="system-info">
+
+        <!-- Custom Fields -->
+        <section class="info-section">
+            <h3>Custom Fields</h3>
+
+            @if (currentItem.Fields.Count == 0)
+            {
+                <p>No custom fields have been added.</p>
+            }
+            else
+            {
+                <table class="info-table">
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var field in currentItem.Fields)
+                        {
+                            <tr @key="field.Id">
+                                <td>@field.Field</td>
+                                <td>@field.Value</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
+        <!-- Notifications -->
+        <section class="info-section">
+            <h3>Notifications</h3>
+
+            @if (currentItem.Notification.Count == 0)
+            {
+                <p>No notifications have been added.</p>
+            }
+            else
+            {
+                <table class="info-table">
+                    <thead>
+                        <tr>
+                            <th>Notification</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var notification in currentItem.Notification)
+                        {
+                            <tr @key="notification.Id">
+                                <td>@notification.Notification</td>
+                                <td>
+                                    @(DateTime.TryParse(notification.Date, out var date)
+                                    ? date.ToString("MM/dd/yyyy")
+                                    : notification.Date)
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
+        <!-- Subcomponents -->
+        <section class="info-section">
+
+            <div class="header-bar">
+                <h3>Components</h3>
+
+                <button @onclick="() => showModal = true">
+                    Add Component
+                </button>
+            </div>
+
+            @if (subComponents.Count == 0)
+            {
+                <p>No components have been added.</p>
+            }
+            else
+            {
+                <table class="info-table">
+                    <thead>
+                        <tr>
+                            <th>Component Name</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var component in subComponents)
+                        {
+                            <tr @key="component.Id">
+                                <td>@component.Name</td>
+                                <td>
+                                    <button @onclick="() => OpenComponent(component.Id)">
+                                        More Info
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+
+        </section>
+
     </section>
-    <CreatePopup @bind-IsVisible="showModal" OnSubmit="HandleUserSubmitted" parentID="@Id"/>
+}
 
-    <!-- This section should include the system's components -->
-    <!-- If the user clicks on a componet, the components' fields should be shown along with the button to add a field-->
-    <section class="component-container">
-        <ComponentCard Title="Battery"/>
-        <ComponentCard Title="Wheels" />
-
-        @if (submittedUser != null && submittedUser.Name != null)
-        {
-            <ComponentCard Title="@submittedUser.Name" Description="@submittedUser.Description"/>
-        }
-    </section>
-</section>
-
+<CreatePopup
+    @bind-IsVisible="showModal"
+    OnSubmit="HandleUserSubmitted"
+    parentID="@Id" />
 
 @code {
     [Parameter]
     public int Id { get; set; }
 
     private bool showModal = false;
-    private CreatePopup.UserInputModel? submittedUser;
+    private bool isLoading = true;
 
-    private void HandleUserSubmitted(CreatePopup.UserInputModel data)
+    private InventoryItem? currentItem;
+    private List<InventoryItem> subComponents = new();
+
+    protected override async Task OnParametersSetAsync()
     {
-        submittedUser = data;
+        await LoadItem();
+    }
+
+    private async Task LoadItem()
+    {
+        isLoading = true;
+
+        try
+        {
+            var result = await Task.Run(() =>
+            {
+                // Get the selected system.
+                var item = Database.GetItem(Id);
+
+                if (item == null)
+                    return (Item: (InventoryItem?)null,
+                            Children: new List<InventoryItem>());
+
+                // Load custom fields, notifications, and files.
+                Database.PopulateItem(item);
+
+                // Load immediate subcomponents separately.
+                var children = Database.GetChildren(Id);
+
+                return (Item: item, Children: children);
+            });
+
+            currentItem = result.Item;
+            subComponents = result.Children;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleUserSubmitted(
+        CreatePopup.UserInputModel data)
+    {
+        if (string.IsNullOrWhiteSpace(data.Name))
+            return;
+
+        // Save the new component as a child of this system.
+        int newId = await Task.Run(() =>
+        {
+            int componentId = Database.AddItem(data.Name, Id);
+
+            // Store the description as a custom field if provided.
+            if (!string.IsNullOrWhiteSpace(data.Description))
+            {
+                Database.AddCustomField(
+                    componentId,
+                    "Description",
+                    data.Description
+                );
+            }
+
+            return componentId;
+        });
+
+        submittedComponentId = newId;
+        showModal = false;
+
+        // Refresh the page from the database.
+        await LoadItem();
+    }
+
+    private int? submittedComponentId;
+
+    private void OpenComponent(int componentId)
+    {
+        NavigationManager.NavigateTo($"/system/{componentId}");
     }
 }
