@@ -31,7 +31,8 @@ else
                 @key="system.Id"
                 Title="@system.Name"
                 Description=""
-                Id="@system.Id.ToString()" />
+                Id="@system.Id.ToString()"
+                OnDelete="LoadSystems" />
         }
     </section>
 }
@@ -78,4 +79,6 @@ else
         // Reload the database after adding a system.
         await LoadSystems();
     }
+
+    
 }

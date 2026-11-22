@@ -1,11 +1,14 @@
 @inject NavigationManager NavigationManager
+@using InventoryManagment.Data
+@inject InventoryDatabase Database
+
 
 <div class="system-card" style="border: 1px solid #ccc; padding: 16px; margin: 10px;">
     <h3>@Title</h3>
     <p>@Description</p>
     <button @onclick="NavigateToTarget">More Info</button>
     <button>Edit</button>
-    <button>Delete</button>
+    <button @onclick="DeleteSystem">Delete</button>
     
     <!-- Render custom HTML content provided by the parent -->
     @ChildContent 
@@ -31,8 +34,21 @@
     [Parameter] 
     public EventCallback<string> OnCardClick { get; set; }
 
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
     private void NavigateToTarget()
     {
         NavigationManager.NavigateTo($"/system/{Id}");
+    }
+
+    private async Task DeleteSystem()
+    {
+        if (!int.TryParse(Id, out int systemId))
+            return;
+
+        Database.DeleteItem(systemId);
+
+        await OnDelete.InvokeAsync();
     }
 }
