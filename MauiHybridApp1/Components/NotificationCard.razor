@@ -1,7 +1,11 @@
+@inject NavigationManager NavigationManager
+@using InventoryManagment.Data
+@inject InventoryDatabase Database
 
 <div class="notification-card" style="border: 1px solid #ccc; padding: 16px; margin: 10px;">
     <h3>@Title</h3>
     <p>@Value</p>
+    <button @onclick="DeleteSystem">Delete</button>
 </div>
 
 @code {
@@ -17,5 +21,18 @@
 
     [Parameter]
     public string Id { get; set; } = "0";
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    private async Task DeleteSystem()
+    {
+        if (!int.TryParse(Id, out int systemId))
+            return;
+
+        Database.DeleteItem(systemId);
+
+        await OnDelete.InvokeAsync();
+    }
 
 }

@@ -94,3 +94,48 @@ h1:focus {
 .flex-column, .navbar-brand {
     padding-left: env(safe-area-inset-left, 0px);
 }
+
+.notification-card{
+    border-radius: 0.5em;
+    box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.15);
+    background-color:rgb(212, 217, 255);
+    animation: slideLeft 0.5s ease-out forwards;
+}
+
+.notification-card:hover{
+    background-color:rgb(178, 187, 248);
+    transform: scale(1.5);
+}
+
+.component-card{
+    border-radius: 0.5em;
+    box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.15);
+    background-color:rgb(212, 217, 255);
+    animation: slideLeft 0.5s ease-out forwards;
+}
+
+.component-card:hover{
+    background-color:rgb(178, 187, 248);
+    transform: scale(1.5);
+}
+
+.system-card{
+    border-radius: 0.5em;
+    box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.15);
+    background-color:rgb(212, 217, 255);
+    animation: slideLeft 0.5s ease-out forwards;
+}
+
+.system-card:hover{
+    background-color:rgb(178, 187, 248);
+    transform: scale(1.5);
+}
+
+@keyframes slideLeft {
+  from {
+    transform: translateX(500px);
+  }
+  to {
+    transform: translateX(0px);
+  }
+}
