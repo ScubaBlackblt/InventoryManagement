@@ -4,8 +4,15 @@
 @using InventoryManagment.Data
 @inject InventoryDatabase Database
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JS
 
 <h1>System Details</h1>
+
+<button type="button" class="btn btn-secondary" @onclick="GoBack">
+    ← Back
+</button>
+
+<h1></h1>
 
 @if (isLoading)
 {
@@ -219,5 +226,10 @@ else
     private void OpenComponent(int componentId)
     {
         NavigationManager.NavigateTo($"/system/{componentId}");
+    }
+
+    private async Task GoBack()
+    {
+        await JS.InvokeVoidAsync("history.back");
     }
 }
