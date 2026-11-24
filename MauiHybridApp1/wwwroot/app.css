@@ -138,6 +138,79 @@ h1:focus {
     gap: 2%;
 }
 
+/* System Details Styling Below!!! */
+
+.info-section{
+    margin: 15px;
+}
+
+.info-section-header{
+    display: flex;
+    gap: 5px;
+}
+
+.mini-btn-plus{
+    padding: 1px;
+    color: black;
+    background-color: #619f68;
+}
+
+.mini-btn-plus:hover{
+    background-color: #75bd7d;
+}
+
+.mini-icon{
+    color:black;
+    background: none;
+    padding: 1px;
+}
+
+.delete{
+    background-color: rgb(155, 0, 0);
+}
+
+.edit{
+    background-color: rgb(246, 213, 0);
+}
+
+.info-table{
+    width: 80%;
+    background-color: lightsteelblue;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.info-table thead{
+    background-color: steelblue;
+}
+
+.info-table th,
+.info-table td {
+    padding: 12px 16px;
+}
+
+.info-table tr{
+    border-bottom: 1px solid steelblue;
+}
+
+.styled-table tr:hover {
+    background-color: steelblue;
+}
+
+.split-cell{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.split-right{
+    display: flex;
+    gap: 3px;
+}
+
 @keyframes slideLeft {
   from {
     transform: translateX(500px);
