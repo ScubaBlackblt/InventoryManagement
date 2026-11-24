@@ -24,7 +24,6 @@ else
 {
     <h1>@currentItem.Name - Details</h1>
 
-
     <section class="system-info">
 
         <!-- Custom Fields -->
@@ -71,7 +70,10 @@ else
 
         <!-- Notifications -->
         <section class="info-section">
-            <h3>Notifications</h3>
+            <div class="info-section-header">
+                <h3>Notifications</h3>
+                <button class="mini-btn-plus">+</button>
+            </div>
 
             @if (currentItem.Notification.Count == 0)
             {
@@ -92,9 +94,16 @@ else
                             <tr @key="notification.Id">
                                 <td>@notification.Notification</td>
                                 <td>
-                                    @(DateTime.TryParse(notification.Date, out var date)
+                                    <div class="split-cell">
+                                        @(DateTime.TryParse(notification.Date, out var date)
                                     ? date.ToString("MM/dd/yyyy")
                                     : notification.Date)
+                                        <div class="split-cell-right">
+                                            <button class="mini-icon edit">E</button>
+                                            <button class="mini-icon delete">D</button>
+                                        </div>
+                                    </div>
+                                    
                                 </td>
                             </tr>
                         }
@@ -106,12 +115,9 @@ else
         <!-- Subcomponents -->
         <section class="info-section">
 
-            <div class="header-bar">
+            <div class="info-section-header">
                 <h3>Components</h3>
-
-                <button @onclick="() => showModal = true">
-                    Add Component
-                </button>
+                <button class="mini-btn-plus" @onclick="() => showAddModal = true">+</button>
             </div>
 
             @if (subComponents.Count == 0)
@@ -133,14 +139,25 @@ else
                             <tr @key="component.Id">
                                 <td>@component.Name</td>
                                 <td>
-                                    <button @onclick="() => OpenComponent(component.Id)">
-                                        More Info
-                                    </button>
+                                    <div class="split-cell-right">
+                                        <button @onclick="() => OpenComponent(component.Id)">
+                                            More Info
+                                        </button>
+                                        <button class="mini-icon delete">
+                                            D
+                                        </button>
+                                    </div>
+                                    
                                 </td>
                             </tr>
                         }
                     </tbody>
                 </table>
+
+                <CreatePopup
+                    @bind-IsVisible="showAddModal"
+                    OnSubmit="HandleUserSubmit_AddComponent"
+                    parentID="@Id" />
             }
 
         </section>
@@ -148,16 +165,12 @@ else
     </section>
 }
 
-<CreatePopup
-    @bind-IsVisible="showModal"
-    OnSubmit="HandleUserSubmitted"
-    parentID="@Id" />
 
 @code {
     [Parameter]
     public int Id { get; set; }
 
-    private bool showModal = false;
+    private bool showAddModal = false;
     private bool isLoading = true;
 
     private InventoryItem? currentItem;
@@ -201,8 +214,7 @@ else
         }
     }
 
-    private async Task HandleUserSubmitted(
-        CreatePopup.UserInputModel data)
+    private async Task HandleUserSubmit_AddComponent(CreatePopup.UserInputModel data)
     {
         if (string.IsNullOrWhiteSpace(data.Name))
             return;
@@ -226,7 +238,7 @@ else
         });
 
         submittedComponentId = newId;
-        showModal = false;
+        showAddModal = false;
 
         // Refresh the page from the database.
         await LoadItem();
