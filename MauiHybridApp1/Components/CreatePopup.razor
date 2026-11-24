@@ -1,13 +1,14 @@
 @using System.ComponentModel.DataAnnotations
 
+@using InventoryManagment.Data
+@inject InventoryDatabase Database
+
 <!-- This is for a SYSTEM or a COMPONENT --> 
-<!-- If parentId is -1, it is a SYSTEM -->
 
 @if (IsVisible)
 {
     <div class="popup">
-        <EditForm Model="@FormData" OnValidSubmit="HandleValidSubmit">
-            <DataAnnotationsValidator />
+        <EditForm Model="@FormData" OnValidSubmit="HandleSubmit">
             @if (parentID == -1)
             {
                 <h3>Creating a New System</h3>
@@ -23,10 +24,8 @@
             <InputText @bind-Value="FormData.Name" />
             <ValidationMessage For="@(() => FormData.Name)" />
             <br />
-            <label>Description</label>
-            <InputText @bind-Value="FormData.Description"></InputText>
             <br />
-            <button type="button" onclick="Cancel">Cancel</button>
+            <button type="button" @onclick="Cancel">Cancel</button>
             <button type="submit">Save</button>
         </EditForm>
         
@@ -36,7 +35,7 @@
 
 @code {
 
-    [Parameter] public int parentID { get; set ;} = -1;
+    [Parameter] public int? parentID { get; set ;} = null;
 
     [Parameter] public bool IsVisible { get; set; }
     [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
@@ -46,7 +45,6 @@
 
     private async Task HandleValidSubmit()
     {
-
         await OnSubmit.InvokeAsync(FormData);
         FormData = new(); // Reset form
         await Close();
@@ -70,7 +68,23 @@
     {
         [Required(ErrorMessage = "Name is required.")]
         public string Name { get; set; } = string.Empty;
+    }
 
-        public string Description { get; set; } = string.Empty;
+    private async Task HandleSubmit()
+    {
+        if (string.IsNullOrWhiteSpace(FormData.Name))
+            return;
+
+        // Save the system/component to the database
+        int newId = Database.AddItem(FormData.Name.Trim(), parentID);
+
+        // Notify the parent component
+        await OnSubmit.InvokeAsync(FormData);
+
+        // Reset the form
+        FormData = new();
+
+        // Close the popup
+        await Close();
     }
 }

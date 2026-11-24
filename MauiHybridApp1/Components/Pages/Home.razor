@@ -8,7 +8,7 @@
 <button @onclick="() => showModal = true">Add System</button>
 
 <CreatePopup @bind-IsVisible="showModal"
-             OnSubmit="HandleUserSubmitted" />
+             OnSubmit="LoadSystems" />
 
 @if (isLoading)
 {
@@ -30,7 +30,6 @@ else
             <SystemCard
                 @key="system.Id"
                 Title="@system.Name"
-                Description=""
                 Id="@system.Id.ToString()"
                 OnDelete="LoadSystems" />
         }
@@ -71,47 +70,10 @@ else
         }
     }
 
-    private async Task HandleUserSubmitted(
-        CreatePopup.UserInputModel data)
-    {
-        if (string.IsNullOrWhiteSpace(data.Name))
-            return;
-
-        // Save the new component as a child of this system.
-        int newId = await Task.Run(() =>
-        {
-            int componentId = Database.AddItem(data.Name);
-
-            // Store the description as a custom field if provided.
-            if (!string.IsNullOrWhiteSpace(data.Description))
-            {
-                Database.AddCustomField(
-                    componentId,
-                    "Description",
-                    data.Description
-                );
-            }
-
-            return componentId;
-        });
-
-        submittedSystemId = newId;
-        showModal = false;
-
-        // Refresh the page from the database.
-        await LoadSystems();
-    }
-
     protected override async Task OnInitializedAsync()
     {
         await LoadSystems();
     }
-
-    @* private async Task HandleUserSubmitted(CreatePopup.UserInputModel data)
-    {
-        // Reload the database after adding a system.
-        await LoadSystems();
-    } *@
 
     
 }

@@ -156,7 +156,7 @@ else
 
                 <CreatePopup
                     @bind-IsVisible="showAddModal"
-                    OnSubmit="HandleUserSubmit_AddComponent"
+                    OnSubmit="LoadItem"
                     parentID="@Id" />
             }
 
@@ -213,38 +213,6 @@ else
             isLoading = false;
         }
     }
-
-    private async Task HandleUserSubmit_AddComponent(CreatePopup.UserInputModel data)
-    {
-        if (string.IsNullOrWhiteSpace(data.Name))
-            return;
-
-        // Save the new component as a child of this system.
-        int newId = await Task.Run(() =>
-        {
-            int componentId = Database.AddItem(data.Name, Id);
-
-            // Store the description as a custom field if provided.
-            if (!string.IsNullOrWhiteSpace(data.Description))
-            {
-                Database.AddCustomField(
-                    componentId,
-                    "Description",
-                    data.Description
-                );
-            }
-
-            return componentId;
-        });
-
-        submittedComponentId = newId;
-        showAddModal = false;
-
-        // Refresh the page from the database.
-        await LoadItem();
-    }
-
-    private int? submittedComponentId;
 
     private void OpenComponent(int componentId)
     {
