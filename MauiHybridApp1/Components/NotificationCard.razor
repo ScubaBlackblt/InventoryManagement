@@ -27,10 +27,11 @@
 
     private async Task DeleteSystem()
     {
-        if (!int.TryParse(Id, out int systemId))
+        if (!int.TryParse(Id, out int notificationId))
             return;
 
-        Database.DeleteItem(systemId);
+
+        Database.DeleteNotification(notificationId);
 
         await OnDelete.InvokeAsync();
     }

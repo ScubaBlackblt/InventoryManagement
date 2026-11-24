@@ -764,15 +764,14 @@ public class InventoryDatabase
         return changed;
     }
 
-    public bool DeleteNotification(int itemId, int notificationId)
+    public bool DeleteNotification(int notificationId)
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
             DELETE FROM Notifications
-            WHERE Id = $notificationId AND ItemId = $itemId;
+            WHERE Id = $notificationId;
             """;
-        command.Parameters.AddWithValue("$itemId", itemId);
         command.Parameters.AddWithValue("$notificationId", notificationId);
         bool changed = command.ExecuteNonQuery() > 0;
         if (changed) CreateBackup();

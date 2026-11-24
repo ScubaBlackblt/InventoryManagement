@@ -30,8 +30,11 @@ else
             <NotificationCard
                 @key="notification.Id"
                 Title="@($"{item?.Name ?? "Error Unknown Component"} - {notification.Notification}")"
-                Value="@notification.Date"
-                Id="@notification.Id.ToString()" />
+                Value="@(DateTime.TryParse(notification.Date, out var date)
+                        ? date.ToString("MM/dd/yyyy")
+                        : notification.Date)"
+                Id="@notification.Id.ToString()"
+                OnDelete="Loadnotifications" />
         }
     </section>
 }
@@ -48,10 +51,6 @@ else
     {
         try
         {
-#if DEBUG
-            Database.AddTestData();
-#endif
-
             isLoading = true;
             errorMessage = null;
 
