@@ -1350,6 +1350,16 @@ public class InventoryDatabase
             "Replace thermal paste",
             "2027-05-07"
         );
+        AddNotification(
+            pc,
+            "Replace thermal paste",
+            "2026-12-07"
+        );
+        AddNotification(
+            pc,
+            "Replace thermal paste",
+            "2025-05-07"
+        );
     }
 
 }
