@@ -20,15 +20,19 @@ else if (notifications.Count == 0)
 else
 {
     <!-- Notification Container -->
-    <section class="notification-container">
+    <section>
         @* <NotificationCard Title="Engine" Value="12/12/2024"/>
         <NotificationCard Title="Computer" Value="11/18/2023"/> *@
         @foreach (var notification in notifications)
         {
             var item = Database.GetItem(notification.ItemId);
+            @* var isValidDate = DateTime.TryParse(notification.Date, out var parsedDate);
+            var formattedDate = isValidDate ? parsedDate.ToString("MM/dd/yyyy") : notification.Date; *@
+
 
             <NotificationCard
                 @key="notification.Id"
+                CssClass="@GetDateCssClass(notification.Date)"
                 Title="@($"{item?.Name ?? "Error Unknown Component"} - {notification.Notification}")"
                 Value="@(DateTime.TryParse(notification.Date, out var date)
                         ? date.ToString("MM/dd/yyyy")
@@ -76,5 +80,19 @@ else
     {
         // Reload the database after adding a notification.
         await Loadnotifications();
+    }
+
+    private string GetDateCssClass(string? dateString)
+    {
+        if (!DateTime.TryParse(dateString, out var targetDate))
+            return "status-default";
+
+        if (targetDate.Date < DateTime.Today)
+            return "status-overdue";
+
+        if (targetDate.Date <= DateTime.Today.AddMonths(1))
+            return "status-due-month";
+
+        return "status-default";
     }
 }
