@@ -2,7 +2,7 @@
 @using InventoryManagment.Data
 @inject InventoryDatabase Database
 
-<div class="notification-card" style="border: 1px solid #ccc; padding: 16px; margin: 10px;">
+<div class="@CssClass" style="border: 1px solid #ccc; padding: 16px; margin: 10px;">
     <h3>@Title</h3>
     <p>@Value</p>
     <button @onclick="DeleteSystem">Delete</button>
@@ -35,5 +35,7 @@
 
         await OnDelete.InvokeAsync();
     }
+
+    [Parameter] public string CssClass { get; set; } = string.Empty;
 
 }
