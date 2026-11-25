@@ -1,0 +1,86 @@
+@using System.ComponentModel.DataAnnotations
+
+@using InventoryManagment.Data
+@inject InventoryDatabase Database
+
+
+@if (IsVisible)
+{
+    <div class="popup">
+        <EditForm Model="@FormData" OnValidSubmit="HandleSubmit">
+
+            <h3>Editting a Component</h3>
+            <br />
+            <label>Previous Name: @name</label>
+            <br />
+            <label>New Component Name: </label>
+            <InputText @bind-Value="FormData.Name" />
+            <ValidationMessage For="@(() => FormData.Name)" />
+            <br />
+            <br />
+            <button type="button" @onclick="Cancel">Cancel</button>
+            <button type="submit">Save</button>
+        </EditForm>
+        
+    </div>
+}
+
+
+@code {
+    [Parameter]
+    public int Id { get; set; } = 0;
+
+    [Parameter]
+    public string name { get; set; }= "name";
+
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnSubmit { get; set; }
+
+    private UserInputModel FormData { get; set; } = new();
+
+    private async Task HandleValidSubmit()
+    {
+        await OnSubmit.InvokeAsync(true);
+        FormData = new(); // Reset form
+        await Close();
+    }
+
+    private async Task Cancel()
+    {
+        // Cancel the creation
+        FormData = new();
+        await Close();
+    }
+
+    private async Task Close()
+    {
+        // Hide the popup
+        IsVisible = false;
+        await IsVisibleChanged.InvokeAsync(IsVisible);
+    }
+
+    public class UserInputModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        public string Name { get; set; } = string.Empty;
+    }
+
+    private async Task HandleSubmit()
+    {
+        if (string.IsNullOrWhiteSpace(FormData.Name))
+            return;
+
+        // Save the system/component to the database
+        bool successfulEdit = Database.UpdateItemName(Id, FormData.Name.Trim());
+
+        // Notify the parent component
+        await OnSubmit.InvokeAsync(successfulEdit);
+
+        // Reset the form
+        FormData = new();
+
+        // Close the popup
+        await Close();
+    }
+}

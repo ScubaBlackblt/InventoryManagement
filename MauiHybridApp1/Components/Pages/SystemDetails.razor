@@ -127,6 +127,7 @@ else
             else
             {
                 <DeletePopup @bind-IsVisible="showDeleteModel" Id="@currCompID" parentID="@currCompParentID" name="@currCompName" OnSubmit="LoadItem"/>
+                <EditPopup @bind-IsVisible="showEditModel" Id="@currCompID" name="@currCompName" OnSubmit="LoadItem"/>
                 <table class="info-table">
                     <thead>
                         <tr>
@@ -144,6 +145,7 @@ else
                                         <button @onclick="() => OpenComponent(component.Id)">
                                             More Info
                                         </button>
+                                        <button class="mini-icon edit" @onclick="() => TryShowEditPopup(component.Id, component.Name)">E</button>
                                         <button class="mini-icon delete" @onclick="() => TryShowDeletePopup(component.Id, component.ParentId, component.Name)">
                                             D
                                         </button>
@@ -238,15 +240,12 @@ else
 
     private void TryShowDeletePopup(int componentId, int? parentID, string compName)
     {
-        if(showDeleteModel == true || showEditModel == true || parentID is null)
+        if(showDeleteModel == true || showEditModel == true)
         {
             // If it is true, another model is already being displayed, so do not display anything
             return;
         } else
         {
-            @* int normalInt = parentID ?? 0; *@
-
-
             // Set the values of the display
             currCompID = componentId;
             currCompParentID = parentID;
@@ -254,6 +253,23 @@ else
 
             // Show the model
             showDeleteModel = true;
+        }
+    }
+
+    private void TryShowEditPopup(int compId, string compName)
+    {
+        if(showDeleteModel == true || showEditModel == true)
+        {
+            // If it is true, another model is already being displayed, so do not display anything
+            return;
+        } else
+        {
+            // Set the values of the display
+            currCompID = compId;
+            currCompName = compName;
+
+            // Show the model
+            showEditModel = true;
         }
     }
 }
