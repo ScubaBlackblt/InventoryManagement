@@ -1,28 +1,89 @@
-<!-- This is for a SYSTEM or a COMPONENT --> 
-<!-- If parentId is -1, it is a SYSTEM -->
+@using InventoryManagment.Data
+@inject InventoryDatabase Database
 
-<div class="popup">
-    @if (parentID == -1)
-    {
-        <h2>Are you sure you want to delete this System?</h2>
-    }
-    else
-    {
-        <h2>Are you sure you want to delete this Component?</h2>
-    }
 
-    <button>Yes</button>
-    <button>No</button>
-</div>
+@if (IsVisible)
+{
+    <div class="popup">
+        <EditForm OnValidSubmit="HandleValidSubmit"  Model="@SuccessfulDelete">
+            @if (parentID == -1)
+            {
+                <h2 class="warning">WARNING you are about to delete this system permanently</h2>
+
+                <button>Delete current system and all subcomponents</button>
+                <button>Cancel deletion</button>
+            }
+            else
+            {
+                <h2 class="warning">WARNING you are about to delete this component permanently</h2>
+
+                <button type="submit" @onclick="DeleteSystem_AND_SubComponents">Delete current component and all subcomponents</button>
+                <button type="submit" @onclick="DeleteSystem_NOT_SubComponents">Delete current component but keep subcomponents</button>
+                <button type="button" @onclick="Close">Cancel deletion</button>
+            }
+        </EditForm>
+    </div>
+}
+
+
 
 
 @code {
 
     [Parameter]
-    public int parentID { get; set ;} = -1;
+    public int? parentID { get; set ;} = null;
 
     [Parameter]
-    public int id { get; set; } = 0;
+    public int Id { get; set; } = 0;
 
-    private bool isSystem { get; set; } = false;
+    [Parameter]
+    public string name { get; set; }= "name";
+
+    private bool deleteSubcomponents { get; set; }= false;
+
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
+
+    [Parameter] public EventCallback OnSubmit { get; set; }
+
+    private bool SuccessfulDelete { get; set; } = false;
+
+    private async Task Close()
+    {
+        // Hide the popup
+        IsVisible = false;
+        await IsVisibleChanged.InvokeAsync(IsVisible);
+    }
+
+    private async Task DeleteSystem_AND_SubComponents()
+    {
+        // Delete the Item
+        Database.DeleteItem(Id);
+
+        // Currently, subcomponents are not deleted from db, they just can't be accessed from UI
+        // Possible change?
+
+    }
+
+    private async Task DeleteSystem_NOT_SubComponents()
+    {
+        // Go through all the subcomponents and set their parentID to our parent's ID
+        List<InventoryItem> children = Database.GetChildren(Id);
+
+        for(int i=0; i<children.Count; i++)
+        {
+            children.ElementAt(i).ParentId = parentID;
+        }
+
+        // Delete the Item
+        Database.DeleteItem(Id);
+    }
+
+
+    private async Task HandleValidSubmit()
+    {
+        SuccessfulDelete = true;
+        await OnSubmit.InvokeAsync(SuccessfulDelete);
+        await Close();
+    }
 }

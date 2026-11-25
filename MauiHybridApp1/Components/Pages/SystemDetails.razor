@@ -126,6 +126,7 @@ else
             }
             else
             {
+                <DeletePopup @bind-IsVisible="showDeleteModel" Id="@currCompID" parentID="@currCompParentID" name="@currCompName" OnSubmit="LoadItem"/>
                 <table class="info-table">
                     <thead>
                         <tr>
@@ -143,11 +144,10 @@ else
                                         <button @onclick="() => OpenComponent(component.Id)">
                                             More Info
                                         </button>
-                                        <button class="mini-icon delete">
+                                        <button class="mini-icon delete" @onclick="() => TryShowDeletePopup(component.Id, component.ParentId, component.Name)">
                                             D
                                         </button>
                                     </div>
-                                    
                                 </td>
                             </tr>
                         }
@@ -171,10 +171,22 @@ else
     public int Id { get; set; }
 
     private bool showAddModal = false;
+
+    private bool showDeleteModel = false;
+
+    private bool showEditModel = false;
+
     private bool isLoading = true;
 
     private InventoryItem? currentItem;
     private List<InventoryItem> subComponents = new();
+
+    // Variables below are used for the edit and delete component options
+    private int currCompID { get; set; } = 0;
+
+    private int? currCompParentID { get; set; } = 0;
+
+    private string currCompName { get; set; } = "";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -222,5 +234,26 @@ else
     private async Task GoBack()
     {
         await JS.InvokeVoidAsync("history.back");
+    }
+
+    private void TryShowDeletePopup(int componentId, int? parentID, string compName)
+    {
+        if(showDeleteModel == true || showEditModel == true || parentID is null)
+        {
+            // If it is true, another model is already being displayed, so do not display anything
+            return;
+        } else
+        {
+            @* int normalInt = parentID ?? 0; *@
+
+
+            // Set the values of the display
+            currCompID = componentId;
+            currCompParentID = parentID;
+            currCompName = compName;
+
+            // Show the model
+            showDeleteModel = true;
+        }
     }
 }
