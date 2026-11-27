@@ -10,15 +10,15 @@
             {
                 <h2 class="warning">WARNING you are about to delete this system permanently</h2>
 
-                <button>Delete current system and all subcomponents</button>
+                <button>Delete selected system and all subcomponents</button>
                 <button>Cancel deletion</button>
             }
             else
             {
                 <h2 class="warning">WARNING you are about to delete this component permanently</h2>
 
-                <button type="submit" @onclick="DeleteSystem_AND_SubComponents">Delete current component and all subcomponents</button>
-                <button type="submit" @onclick="DeleteSystem_NOT_SubComponents">Delete current component but keep subcomponents</button>
+                <button type="submit" @onclick="DeleteSystem_AND_SubComponents">Delete selected component and all subcomponents</button>
+                <button type="submit" @onclick="DeleteSystem_NOT_SubComponents">Delete selected component but link all subcomponents to current component</button>
                 <button type="button" @onclick="Close">Cancel deletion</button>
             }
         </EditForm>

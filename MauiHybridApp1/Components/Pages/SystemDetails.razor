@@ -57,7 +57,10 @@ else
                                         @field.Value
                                         <div class="split-right">
                                             <button class="mini-icon edit">E</button>
-                                            <button class="mini-icon delete">D</button>
+                                            <button class="mini-icon delete"
+                                                @onclick="() => DeleteField(field.Id)">
+                                                D
+                                            </button>
                                         </div>
                                     </div>
                                 </td>
@@ -100,7 +103,10 @@ else
                                     : notification.Date)
                                         <div class="split-cell-right">
                                             <button class="mini-icon edit">E</button>
-                                            <button class="mini-icon delete">D</button>
+                                            <button class="mini-icon delete"
+                                                @onclick="() => DeleteNotification(notification.Id)">
+                                                D
+                                            </button>
                                         </div>
                                     </div>
                                     
@@ -255,5 +261,19 @@ else
             // Show the model
             showDeleteModel = true;
         }
+    }
+
+    private async Task DeleteField(int fieldId)
+    {
+        await Task.Run(() =>
+            Database.DeleteCustomField(Id, fieldId));
+        await LoadItem();
+    }
+
+    private async Task DeleteNotification(int notificationId)
+    {
+        await Task.Run(() =>
+            Database.DeleteNotification(notificationId));
+        await LoadItem();
     }
 }
