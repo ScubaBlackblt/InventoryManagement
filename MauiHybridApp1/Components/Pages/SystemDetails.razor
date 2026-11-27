@@ -51,14 +51,45 @@ else
                         @foreach (var field in currentItem.Fields)
                         {
                             <tr @key="field.Id">
-                                <td>@field.Field</td>
+                                <td>
+                                    @if (editingFieldId == field.Id)
+                                    {
+                                        <input type="text" @bind="editFieldName" />
+                                    }
+                                    else
+                                    {
+                                        @field.Field
+                                    }
+                                </td>
                                 <td>
                                     <div class="split-cell">
-                                        @field.Value
+                                        @if (editingFieldId == field.Id)
+                                        {
+                                            <input type="text" @bind="editFieldValue" />
+                                        }
+                                        else
+                                        {
+                                            @field.Value
+                                        }
+
                                         <div class="split-right">
-                                            <button class="mini-icon edit">E</button>
+                                            @if (editingFieldId == field.Id)
+                                            {
+                                                <button class="mini-icon edit"
+                                                        @onclick="() => SaveField(field.Id)">
+                                                    Save
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button class="mini-icon edit"
+                                                        @onclick="() => StartEditField(field)">
+                                                    E
+                                                </button>
+                                            }
+
                                             <button class="mini-icon delete"
-                                                @onclick="() => DeleteField(field.Id)">
+                                                    @onclick="() => DeleteField(field.Id)">
                                                 D
                                             </button>
                                         </div>
@@ -95,21 +126,51 @@ else
                         @foreach (var notification in currentItem.Notification)
                         {
                             <tr @key="notification.Id">
-                                <td>@notification.Notification</td>
+                                <td>
+                                    @if (editingNotificationId == notification.Id)
+                                    {
+                                        <input type="text" @bind="editNotificationName" />
+                                    }
+                                    else
+                                    {
+                                        @notification.Notification
+                                    }
+                                </td>
                                 <td>
                                     <div class="split-cell">
-                                        @(DateTime.TryParse(notification.Date, out var date)
-                                    ? date.ToString("MM/dd/yyyy")
-                                    : notification.Date)
+                                        @if (editingNotificationId == notification.Id)
+                                        {
+                                            <input type="date" @bind="editNotificationDate" />
+                                        }
+                                        else
+                                        {
+                                            @(DateTime.TryParse(notification.Date, out var date)
+                                                ? date.ToString("MM/dd/yyyy")
+                                                : notification.Date)
+                                        }
+
                                         <div class="split-cell-right">
-                                            <button class="mini-icon edit">E</button>
+                                            @if (editingNotificationId == notification.Id)
+                                            {
+                                                <button class="mini-icon edit"
+                                                        @onclick="() => SaveNotification(notification.Id)">
+                                                    Save
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button class="mini-icon edit"
+                                                        @onclick="() => StartEditNotification(notification)">
+                                                    E
+                                                </button>
+                                            }
+
                                             <button class="mini-icon delete"
-                                                @onclick="() => DeleteNotification(notification.Id)">
+                                                    @onclick="() => DeleteNotification(notification.Id)">
                                                 D
                                             </button>
                                         </div>
                                     </div>
-                                    
                                 </td>
                             </tr>
                         }
@@ -183,6 +244,16 @@ else
     private bool showEditModel = false;
 
     private bool isLoading = true;
+
+    // Field editing
+    private int? editingFieldId = null;
+    private string editFieldName = "";
+    private string editFieldValue = "";
+
+    // Notification editing
+    private int? editingNotificationId = null;
+    private string editNotificationName = "";
+    private DateTime editNotificationDate = DateTime.Today;
 
     private InventoryItem? currentItem;
     private List<InventoryItem> subComponents = new();
@@ -274,6 +345,64 @@ else
     {
         await Task.Run(() =>
             Database.DeleteNotification(notificationId));
+        await LoadItem();
+    }
+
+    // Begin editing a field
+    private void StartEditField(CustomField field)
+    {
+        editingFieldId = field.Id;
+        editFieldName = field.Field;
+        editFieldValue = field.Value;
+    }
+
+    // Save field changes
+    private async Task SaveField(int fieldId)
+    {
+        if (string.IsNullOrWhiteSpace(editFieldName))
+            return;
+
+        await Task.Run(() =>
+            Database.UpdateCustomField(
+                Id,
+                fieldId,
+                editFieldName,
+                editFieldValue
+            ));
+
+        editingFieldId = null;
+        await LoadItem();
+    }
+
+    // Begin editing a notification
+    private void StartEditNotification(InventoryNotification notification)
+    {
+        editingNotificationId = notification.Id;
+        editNotificationName = notification.Notification;
+
+        if (DateTime.TryParse(notification.Date, out var date))
+            editNotificationDate = date;
+        else
+            editNotificationDate = DateTime.Today;
+    }
+
+    // Save notification changes
+    private async Task SaveNotification(int notificationId)
+    {
+        if (string.IsNullOrWhiteSpace(editNotificationName))
+            return;
+    
+        string date = editNotificationDate.ToString("yyyy-MM-dd");
+    
+        await Task.Run(() =>
+            Database.UpdateNotification(
+                Id,
+                notificationId,
+                editNotificationName,
+                date
+            ));
+    
+        editingNotificationId = null;
         await LoadItem();
     }
 }
