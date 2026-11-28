@@ -5,6 +5,7 @@
 @inject InventoryDatabase Database
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JS
+@* @inject IFilePicker FilePicker *@
 
 @* <h1>System Details</h1> *@
 
@@ -168,6 +169,59 @@ else
                                             <button class="mini-icon delete"
                                                     @onclick="() => DeleteNotification(notification.Id)">
                                                 D
+                                            </button>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
+        <!-- Files -->
+        <section class="info-section">
+            <div class="info-section-header">
+                <h3>Files</h3>
+                <button class="mini-btn-plus" @onclick="() => SelectUploadFile(currentItem.Id)">+</button>
+            </div>
+
+            @if (currentItem.Files.Count == 0)
+            {
+                <p>No files have been added.</p>
+            }
+            else
+            {
+                <table class="info-table">
+                    <thead>
+                        <tr>
+                            <th>File</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var file in currentItem.Files)
+                        {
+                            <tr @key="file.Id">
+                                <td>
+                                    @file.FileName
+                                </td>
+                                <td>
+                                    <div class="split-cell">
+
+                                        @file.FileName
+
+                                        <div class="split-cell-right">
+                                            <button class="mini-icon edit"
+                                                    @* @onclick="() => StartEditNotification(notification)" *@
+                                                    >
+                                                Download
+                                            </button>
+                                            
+
+                                            <button class="mini-icon delete"
+                                                    @onclick="() => DeleteFile(file.Id)">
+                                                Delete
                                             </button>
                                         </div>
                                     </div>
@@ -391,9 +445,9 @@ else
     {
         if (string.IsNullOrWhiteSpace(editNotificationName))
             return;
-    
+
         string date = editNotificationDate.ToString("yyyy-MM-dd");
-    
+
         await Task.Run(() =>
             Database.UpdateNotification(
                 Id,
@@ -401,8 +455,32 @@ else
                 editNotificationName,
                 date
             ));
-    
+
         editingNotificationId = null;
+        await LoadItem();
+    }
+
+    private async Task SelectUploadFile(int itemId)
+    {
+        var file = await Microsoft.Maui.Storage.FilePicker.Default.PickAsync();        if (file == null)
+        {
+            return;
+        }
+
+        await AddFile(itemId, file.FullPath);
+    }
+
+    private async Task AddFile(int itemId, string filePath)
+    {
+        await Task.Run(() =>
+            Database.AddFile(itemId, filePath));
+        await LoadItem();
+    }
+
+    private async Task DeleteFile(int fileId)
+    {
+        await Task.Run(() =>
+            Database.DeleteFile(fileId));
         await LoadItem();
     }
 }

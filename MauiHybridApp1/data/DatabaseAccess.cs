@@ -904,7 +904,7 @@ public class InventoryDatabase
     /// Retrieves one file, including its contents, after verifying its checksum.
     /// Returns null if the file does not belong to the specified item or does not exist.
     /// </summary>
-    public InventoryFile? GetFile(int itemId, int fileId)
+    public InventoryFile? GetFile(int fileId)
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
@@ -912,9 +912,8 @@ public class InventoryDatabase
         command.CommandText = """
             SELECT Id, ItemId, FileName, ContentType, FileData, Checksum
             FROM InventoryFiles
-            WHERE Id = $fileId AND ItemId = $itemId;
+            WHERE Id = $fileId;
             """;
-        command.Parameters.AddWithValue("$itemId", itemId);
         command.Parameters.AddWithValue("$fileId", fileId);
 
         using var reader = command.ExecuteReader();
@@ -941,16 +940,15 @@ public class InventoryDatabase
         };
     }
 
-    public bool DeleteFile(int itemId, int fileId)
+    public bool DeleteFile(int fileId)
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
 
         command.CommandText = """
             DELETE FROM InventoryFiles
-            WHERE Id = $fileId AND ItemId = $itemId;
+            WHERE Id = $fileId;
             """;
-        command.Parameters.AddWithValue("$itemId", itemId);
         command.Parameters.AddWithValue("$fileId", fileId);
 
         bool changed = command.ExecuteNonQuery() > 0;
