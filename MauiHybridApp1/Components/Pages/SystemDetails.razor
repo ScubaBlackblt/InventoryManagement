@@ -1,13 +1,11 @@
 
 @page "/system/{Id:int}"
-
+@using Windows.Storage
 @using InventoryManagment.Data
 @inject InventoryDatabase Database
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JS
-@* @inject IFilePicker FilePicker *@
-
-@* <h1>System Details</h1> *@
+<h1>System Details</h1>
 
 <button type="button" class="btn btn-secondary" @onclick="GoBack">
     ← Back
@@ -213,10 +211,18 @@ else
 
                                         <div class="split-cell-right">
                                             <button class="mini-icon edit"
-                                                    @* @onclick="() => StartEditNotification(notification)" *@
+                                                    @onclick="() => DownloadFile(file.Id)"
                                                     >
                                                 Download
                                             </button>
+
+                                            @if (downloadingFileId == file.Id)
+                                                {
+                                                    <div class="download-progress">
+                                                        <progress value="@downloadProgress" max="100"></progress>
+                                                        <span>@downloadProgress%</span>
+                                                    </div>
+                                                }
                                             
 
                                             <button class="mini-icon delete"
@@ -308,6 +314,10 @@ else
     private int? editingNotificationId = null;
     private string editNotificationName = "";
     private DateTime editNotificationDate = DateTime.Today;
+
+    private int? downloadingFileId = null;
+    private int downloadProgress = 0;
+    private string? downloadMessage;
 
     private InventoryItem? currentItem;
     private List<InventoryItem> subComponents = new();
@@ -482,5 +492,67 @@ else
         await Task.Run(() =>
             Database.DeleteFile(fileId));
         await LoadItem();
+    }
+
+    private async Task DownloadFile(int fileId)
+    {
+        try
+        {
+            downloadingFileId = fileId;
+            downloadProgress = 0;
+            downloadMessage = null;
+
+            await InvokeAsync(StateHasChanged);
+
+            var file = Database.GetFile(fileId);
+
+            if (file == null)
+            {
+                downloadMessage = "Could not find file";
+                return;
+            }
+
+            // Create the file in the user's Downloads folder.
+            var destination = await Windows.Storage.DownloadsFolder
+                .CreateFileAsync(
+                    Path.GetFileName(file.FileName),
+                    Windows.Storage.CreationCollisionOption.GenerateUniqueName
+                );
+
+            await using var output = await destination.OpenStreamForWriteAsync();
+
+            byte[] data = file.Data;
+
+            const int bufferSize = 64 * 1024;
+
+            long totalBytes = data.LongLength;
+            long bytesWriten = 0;
+
+            for (int offset = 0; offset < totalBytes;)
+            {
+                int subsectionSize = Math.Min(bufferSize, (int)(totalBytes - offset));
+
+                await output.WriteAsync(data, offset, subsectionSize);
+
+                bytesWriten += subsectionSize;
+                offset += subsectionSize;
+
+                downloadProgress = totalBytes == 0 ? 0 : (int) (bytesWriten * 100 / totalBytes);
+                await InvokeAsync(StateHasChanged);
+            }
+
+            await output.FlushAsync();
+
+            downloadMessage = $"Downloaded to Downloads: {destination.Name}";
+        }
+        catch (Exception ex)
+        {
+            downloadMessage = $"Download failed: {ex.Message}";
+        }
+        finally
+        {
+            downloadingFileId = null;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 }
