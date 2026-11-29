@@ -134,10 +134,11 @@ h1:focus {
 .info-section-header{
     display: flex;
     gap: 5px;
+    align-items: center;
 }
 
 .mini-btn-plus{
-    padding: 1px;
+    padding: 3px 10px;
     color: black;
     background-color: #619f68;
 }
@@ -149,15 +150,17 @@ h1:focus {
 .mini-icon{
     color:black;
     background: none;
-    padding: 1px;
+    padding: 5px 20px;
 }
 
-.delete{
-    background-color: rgb(155, 0, 0);
+.mini-icon-edit{
+    padding: 5px 20px;
+    background-color:rgb(255, 203, 131);
 }
 
-.edit{
-    background-color: rgb(246, 213, 0);
+.mini-icon-delete{
+    padding: 5px 20px;
+    background-color:rgb(255, 133, 117);
 }
 
 .info-table{
