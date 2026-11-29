@@ -244,8 +244,13 @@ else
 
             <div class="info-section-header">
                 <h3>Components</h3>
-                <button class="mini-btn-plus" @onclick="() => showAddModal = true">+</button>
+                <button class="mini-btn-plus" @onclick="() => showAddPopup = true">+</button>
             </div>
+
+            <CreatePopup
+                    @bind-IsVisible="showAddPopup"
+                    OnSubmit="LoadItem"
+                    parentID="@currentItem.Id" />
 
             @if (subComponents.Count == 0)
             {
@@ -253,8 +258,8 @@ else
             }
             else
             {
-                <DeletePopup @bind-IsVisible="showDeleteModel" Id="@currCompID" parentID="@currCompParentID" name="@currCompName" OnSubmit="LoadItem"/>
-                <EditPopup @bind-IsVisible="showEditModel" Id="@currCompID" name="@currCompName" OnSubmit="LoadItem"/>
+                <DeletePopup @bind-IsVisible="showDeletePopup" Id="@currCompID" parentID="@currCompParentID" name="@currCompName" OnSubmit="LoadItem"/>
+                <EditPopup @bind-IsVisible="showEditPopup" Id="@currCompID" name="@currCompName" OnSubmit="LoadItem"/>
                 <table class="info-table">
                     <thead>
                         <tr>
@@ -282,11 +287,6 @@ else
                         }
                     </tbody>
                 </table>
-
-                <CreatePopup
-                    @bind-IsVisible="showAddModal"
-                    OnSubmit="LoadItem"
-                    parentID="@Id" />
             }
 
         </section>
@@ -299,11 +299,12 @@ else
     [Parameter]
     public int Id { get; set; }
 
-    private bool showAddModal = false;
+    // Component editing
+    private bool showAddPopup = false;
 
-    private bool showDeleteModel = false;
+    private bool showDeletePopup = false;
 
-    private bool showEditModel = false;
+    private bool showEditPopup = false;
 
     private bool isLoading = true;
 
@@ -381,9 +382,9 @@ else
 
     private void TryShowDeletePopup(int componentId, int? parentID, string compName)
     {
-        if(showDeleteModel == true || showEditModel == true)
+        if(showDeletePopup == true || showEditPopup == true)
         {
-            // If it is true, another model is already being displayed, so do not display anything
+            // If it is true, another popup is already being displayed, so do not display anything
             return;
         } else
         {
@@ -392,8 +393,8 @@ else
             currCompParentID = parentID;
             currCompName = compName;
 
-            // Show the model
-            showDeleteModel = true;
+            // Show the popup
+            showDeletePopup = true;
         }
     }
 
@@ -557,7 +558,7 @@ else
 
     private void TryShowEditPopup(int compId, string compName)
     {
-        if(showDeleteModel == true || showEditModel == true)
+        if(showDeletePopup == true || showEditPopup == true)
         {
             // If it is true, another model is already being displayed, so do not display anything
             return;
@@ -568,7 +569,7 @@ else
             currCompName = compName;
 
             // Show the model
-            showEditModel = true;
+            showEditPopup = true;
         }
     }
 }
