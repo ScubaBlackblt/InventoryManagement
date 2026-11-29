@@ -5,6 +5,21 @@
 
 <h1>My Inventory</h1>
 
+<!-- Search bar -->
+<div class="search-container">
+    <input type="text"
+           placeholder="Search systems..."
+           @bind="searchText"
+           @bind:event="oninput" />
+
+    @if (!string.IsNullOrWhiteSpace(searchText))
+    {
+        <button @onclick="() => searchText = string.Empty">
+            Clear
+        </button>
+    }
+</div>
+
 <button @onclick="() => showModal = true">Add System</button>
 
 <CreatePopup @bind-IsVisible="showModal"
@@ -22,10 +37,14 @@ else if (systems.Count == 0)
 {
     <p>No systems found. Add a system to get started!</p>
 }
+else if (!filteredSystems.Any())
+{
+    <p>No systems match "@searchText".</p>
+}
 else
 {
     <section class="system-container">
-        @foreach (var system in systems)
+        @foreach (var system in filteredSystems)
         {
             <SystemCard
                 @key="system.Id"
@@ -42,9 +61,19 @@ else
 
     private string? errorMessage;
 
-    private int? submittedSystemId;
+    private string? searchText;
 
     private List<InventoryItem> systems = new();
+
+    // Filter systems based on the search text.
+    private IEnumerable<InventoryItem> filteredSystems =>
+        systems.Where(system =>
+            string.IsNullOrWhiteSpace(searchText)       // If search is blank or all show all
+            || (system.Name?.Contains(                  // If is not not blank or null show any that contain string
+                searchText,
+                StringComparison.OrdinalIgnoreCase
+            ) ?? false)
+        );
 
     private async Task LoadSystems()
     {
