@@ -1,7 +1,8 @@
 
 @page "/system/{Id:int}"
-@using Windows.Storage
+@using System.ComponentModel
 @using InventoryManagment.Data
+@using Windows.Storage
 @inject InventoryDatabase Database
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JS
@@ -271,17 +272,40 @@ else
                         @foreach (var component in subComponents)
                         {
                             <tr @key="component.Id">
-                                <td>@component.Name</td>
                                 <td>
-                                    <div class="split-cell-right">
-                                        <button @onclick="() => OpenComponent(component.Id)">
-                                            More Info
+                                    @if (editingComponentId == component.Id)
+                                    {
+                                        <input type="text" @bind="editComponentName" />
+                                    }
+                                    else
+                                    {
+                                        @component.Name
+                                    }
+                                </td>  
+                                                                      
+                                <td class="split-right">
+                                    <button @onclick="() => OpenComponent(component.Id)">
+                                        More Info
+                                    </button>
+                                    @if (editingComponentId == component.Id)
+                                    {
+                                        <button class="mini-icon-edit"
+                                                @onclick="() => SaveComponent(component.Id)">
+                                            Save
                                         </button>
-                                        <button class="mini-icon-edit" @onclick="() => TryShowEditPopup(component.Id, component.Name)">E</button>
-                                        <button class="mini-icon-delete" @onclick="() => TryShowDeletePopup(component.Id, component.ParentId, component.Name)">
-                                            D
+                                    }
+                                    else
+                                    {
+                                        <button class="mini-icon-edit"
+                                                @onclick="() => StartEditComponent(component)">
+                                            E
                                         </button>
-                                    </div>
+                                    }
+
+                                    <button class="mini-icon-delete"
+                                            @onclick="() => TryShowDeletePopup(component.Id, component.ParentId, component.Name)">
+                                        D
+                                    </button>
                                 </td>
                             </tr>
                         }
@@ -299,14 +323,17 @@ else
     [Parameter]
     public int Id { get; set; }
 
+    private bool isLoading = true;
+
     // Component editing
     private bool showAddPopup = false;
 
     private bool showDeletePopup = false;
 
     private bool showEditPopup = false;
+    private int? editingComponentId = null;
+    private string editComponentName = "";
 
-    private bool isLoading = true;
 
     // Field editing
     private int? editingFieldId = null;
@@ -467,6 +494,25 @@ else
             ));
 
         editingNotificationId = null;
+        await LoadItem();
+    }
+
+    // Begin editing a component
+    private void StartEditComponent(InventoryItem component)
+    {
+        editingComponentId = component.Id;
+        editComponentName = component.Name;
+    }
+
+    // Save Component changes
+    private async Task SaveComponent(int componentId)
+    {
+        if (string.IsNullOrWhiteSpace(editComponentName))
+            return;
+
+        await Task.Run(() => Database.UpdateItemName(componentId, editComponentName.Trim()) );
+
+        editingComponentId = null;
         await LoadItem();
     }
 
