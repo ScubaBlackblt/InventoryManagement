@@ -6,28 +6,29 @@
 
 @if (IsVisible)
 {
-    <div class="popup">
-        <EditForm Model="@FormData" OnValidSubmit="HandleSubmit">
-            @if (parentID == null)
-            {
-                <h3>Creating a New System</h3>
+    <div class="popup-backdrop">
+        <div class="popup">
+            <EditForm Model="@FormData" OnValidSubmit="HandleSubmit">
+                @if (parentID == null)
+                {
+                    <h3>Creating a New System</h3>
+                    <br />
+                    <label>System Name: </label>
+                }
+                else
+                {
+                    <h3>Creating a New Component</h3>
+                    <br />
+                    <label>Component Name: </label>
+                }
+                <InputText @bind-Value="FormData.Name" />
+                <ValidationMessage For="@(() => FormData.Name)" />
                 <br />
-                <label>System Name: </label>
-            }
-            else
-            {
-                <h3>Creating a New Component</h3>
                 <br />
-                <label>Component Name: </label>
-            }
-            <InputText @bind-Value="FormData.Name" />
-            <ValidationMessage For="@(() => FormData.Name)" />
-            <br />
-            <br />
-            <button type="button" @onclick="Cancel">Cancel</button>
-            <button type="submit">Save</button>
-        </EditForm>
-        
+                <button type="cancel" @onclick="Cancel">Cancel</button>
+                <button type="submit">Save</button>
+            </EditForm>
+        </div>
     </div>
 }
 

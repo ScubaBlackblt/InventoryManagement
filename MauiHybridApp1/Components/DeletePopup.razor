@@ -4,24 +4,28 @@
 
 @if (IsVisible)
 {
-    <div class="popup">
-        <EditForm OnValidSubmit="HandleValidSubmit"  Model="@SuccessfulDelete">
-            @if (parentID == -1)
-            {
-                <h2 class="warning">WARNING you are about to delete this system permanently</h2>
+    <div class="popup-backdrop">
+        <div class="popup">
+            <EditForm OnValidSubmit="HandleValidSubmit"  Model="@SuccessfulDelete">
+                @if (parentID == -1)
+                {
+                    <h2>WARNING!!</h2>
+                    <h2 class="warning">You are about to delete this system permanently.</h2>
 
-                <button>Delete selected system and all subcomponents</button>
-                <button>Cancel deletion</button>
-            }
-            else
-            {
-                <h2 class="warning">WARNING you are about to delete this component permanently</h2>
+                    <button>Delete selected system and all subcomponents</button>
+                    <button>Cancel deletion</button>
+                }
+                else
+                {
+                    <h2>WARNING!!</h2>
+                    <h2 class="warning">You are about to delete this component permanently.</h2>
 
-                <button type="submit" @onclick="DeleteSystem_AND_SubComponents">Delete selected component and all subcomponents</button>
-                <button type="submit" @onclick="DeleteSystem_NOT_SubComponents">Delete selected component but link all subcomponents to current component</button>
-                <button type="button" @onclick="Close">Cancel deletion</button>
-            }
-        </EditForm>
+                    <button type="delete" @onclick="DeleteSystem_AND_SubComponents">Delete selected component and all subcomponents</button>
+                    <button type="delete" @onclick="DeleteSystem_NOT_SubComponents">Delete selected component but link all subcomponents to current component</button>
+                    <button type="cancel" @onclick="Close">Cancel deletion</button>
+                }
+            </EditForm>
+        </div>
     </div>
 }
 
