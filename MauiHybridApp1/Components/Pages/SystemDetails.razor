@@ -74,20 +74,20 @@ else
                                         <div class="split-right">
                                             @if (editingFieldId == field.Id)
                                             {
-                                                <button class="mini-icon edit"
+                                                <button class="mini-icon-edit"
                                                         @onclick="() => SaveField(field.Id)">
                                                     Save
                                                 </button>
                                             }
                                             else
                                             {
-                                                <button class="mini-icon edit"
+                                                <button class="mini-icon-edit"
                                                         @onclick="() => StartEditField(field)">
                                                     E
                                                 </button>
                                             }
 
-                                            <button class="mini-icon delete"
+                                            <button class="mini-icon-delete"
                                                     @onclick="() => DeleteField(field.Id)">
                                                 D
                                             </button>
@@ -151,20 +151,20 @@ else
                                         <div class="split-cell-right">
                                             @if (editingNotificationId == notification.Id)
                                             {
-                                                <button class="mini-icon edit"
+                                                <button class="mini-icon-edit"
                                                         @onclick="() => SaveNotification(notification.Id)">
                                                     Save
                                                 </button>
                                             }
                                             else
                                             {
-                                                <button class="mini-icon edit"
+                                                <button class="mini-icon-edit"
                                                         @onclick="() => StartEditNotification(notification)">
                                                     E
                                                 </button>
                                             }
 
-                                            <button class="mini-icon delete"
+                                            <button class="mini-icon-delete"
                                                     @onclick="() => DeleteNotification(notification.Id)">
                                                 D
                                             </button>
@@ -210,7 +210,7 @@ else
                                         @file.FileName
 
                                         <div class="split-cell-right">
-                                            <button class="mini-icon edit"
+                                            <button class="mini-icon-edit"
                                                     @onclick="() => DownloadFile(file.Id)"
                                                     >
                                                 Download
@@ -225,7 +225,7 @@ else
                                                 }
                                             
 
-                                            <button class="mini-icon delete"
+                                            <button class="mini-icon-delete"
                                                     @onclick="() => DeleteFile(file.Id)">
                                                 Delete
                                             </button>
@@ -277,8 +277,8 @@ else
                                         <button @onclick="() => OpenComponent(component.Id)">
                                             More Info
                                         </button>
-                                        <button class="mini-icon edit" @onclick="() => TryShowEditPopup(component.Id, component.Name)">E</button>
-                                        <button class="mini-icon delete" @onclick="() => TryShowDeletePopup(component.Id, component.ParentId, component.Name)">
+                                        <button class="mini-icon-edit" @onclick="() => TryShowEditPopup(component.Id, component.Name)">E</button>
+                                        <button class="mini-icon-delete" @onclick="() => TryShowDeletePopup(component.Id, component.ParentId, component.Name)">
                                             D
                                         </button>
                                     </div>
