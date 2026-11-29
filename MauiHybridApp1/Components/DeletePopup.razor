@@ -5,24 +5,32 @@
 @if (IsVisible)
 {
     <div class="popup-backdrop">
-        <div class="popup">
+        <div class="popup-delete">
             <EditForm OnValidSubmit="HandleValidSubmit"  Model="@SuccessfulDelete">
                 @if (parentID == -1)
                 {
-                    <h2>WARNING!!</h2>
-                    <h2 class="warning">You are about to delete this system permanently.</h2>
+                    <div class="title-pop">
+                        <h1>WARNING!!</h1>
+                        <h3 class="warning">You are about to delete this system permanently.</h3>
+                    </div>
 
-                    <button>Delete selected system and all subcomponents</button>
-                    <button>Cancel deletion</button>
+                    <div class="button-div">
+                        <button>Delete selected system and all subcomponents</button>
+                        <button>Cancel deletion</button>
+                    </div>
                 }
                 else
                 {
-                    <h2>WARNING!!</h2>
-                    <h2 class="warning">You are about to delete this component permanently.</h2>
+                    <div class="title-pop">
+                        <h1>WARNING!!</h1>
+                        <h3 class="warning">You are about to delete this component permanently.</h3>
+                    </div>
 
-                    <button type="delete" @onclick="DeleteSystem_AND_SubComponents">Delete selected component and all subcomponents</button>
-                    <button type="delete" @onclick="DeleteSystem_NOT_SubComponents">Delete selected component but link all subcomponents to current component</button>
-                    <button type="cancel" @onclick="Close">Cancel deletion</button>
+                    <div class="button-div">
+                        <button type="delete" @onclick="DeleteSystem_AND_SubComponents">Delete selected component and all subcomponents</button>
+                        <button type="delete" @onclick="DeleteSystem_NOT_SubComponents">Delete selected component but link all subcomponents to current component</button>
+                        <button type="cancel" @onclick="Close">Cancel deletion</button>
+                    </div>
                 }
             </EditForm>
         </div>
