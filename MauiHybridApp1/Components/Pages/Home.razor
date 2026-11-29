@@ -3,57 +3,62 @@
 @using InventoryManagment.Data
 @inject InventoryDatabase Database
 
-<h1>My Inventory</h1>
+<div class="inventory-page">
+    <h1>My Inventory</h1>
 
-<!-- Search bar -->
-<div class="search-container">
-    <input type="text"
-           placeholder="Search systems..."
-           @bind="searchText"
-           @bind:event="oninput" />
+    <div class="inventory-controls">
+        <!-- Search bar -->
+        <div class="search-container">
+            <input type="text"
+                   placeholder="Search systems..."
+                   @bind="searchText"
+                   @bind:event="oninput" />
 
-    @if (!string.IsNullOrWhiteSpace(searchText))
-    {
-        <button @onclick="() => searchText = string.Empty">
-            Clear
-        </button>
-    }
-</div>
+            @if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                <button @onclick="() => searchText = string.Empty">
+                    Clear
+                </button>
+            }
+        </div>
+    </div>
 
-<button @onclick="() => showModal = true">Add System</button>
+    <button @onclick="() => showModal = true">Add System</button>
 
-<CreatePopup @bind-IsVisible="showModal"
-             OnSubmit="LoadSystems" />
-
-@if (isLoading)
-{
-    <p>Loading inventory...</p>
-}
-else if (!string.IsNullOrEmpty(errorMessage))
-{
-    <p class="error">@errorMessage</p>
-}
-else if (systems.Count == 0)
-{
-    <p>No systems found. Add a system to get started!</p>
-}
-else if (!filteredSystems.Any())
-{
-    <p>No systems match "@searchText".</p>
-}
-else
-{
+    <CreatePopup @bind-IsVisible="showModal"
+                 OnSubmit="LoadSystems" />
     <section class="system-container">
-        @foreach (var system in filteredSystems)
+        @if (isLoading)
         {
-            <SystemCard
-                @key="system.Id"
-                Title="@system.Name"
-                Id="@system.Id.ToString()"
-                OnDelete="LoadSystems" />
+            <p>Loading inventory...</p>
+        }
+        else if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <p class="error">@errorMessage</p>
+        }
+        else if (systems.Count == 0)
+        {
+            <p>No systems found. Add a system to get started!</p>
+        }
+        else if (!filteredSystems.Any())
+        {
+            <p>No systems match "@searchText".</p>
+        }
+        else
+        {
+            
+            @foreach (var system in filteredSystems)
+            {
+                <SystemCard
+                    @key="system.Id"
+                    Title="@system.Name"
+                    Id="@system.Id.ToString()"
+                    OnDelete="LoadSystems" />
+            }
+            
         }
     </section>
-}
+</div>
 
 @code {
     private bool showModal = false;
