@@ -8,7 +8,7 @@
 {
     <div class="popup">
         <EditForm Model="@FormData" OnValidSubmit="HandleSubmit">
-            @if (parentID == -1)
+            @if (parentID == null)
             {
                 <h3>Creating a New System</h3>
                 <br />

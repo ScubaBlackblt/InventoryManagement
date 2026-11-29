@@ -74,20 +74,20 @@ else
                                         <div class="split-right">
                                             @if (editingFieldId == field.Id)
                                             {
-                                                <button class="mini-icon edit"
+                                                <button class="mini-icon-edit"
                                                         @onclick="() => SaveField(field.Id)">
                                                     Save
                                                 </button>
                                             }
                                             else
                                             {
-                                                <button class="mini-icon edit"
+                                                <button class="mini-icon-edit"
                                                         @onclick="() => StartEditField(field)">
                                                     E
                                                 </button>
                                             }
 
-                                            <button class="mini-icon delete"
+                                            <button class="mini-icon-delete"
                                                     @onclick="() => DeleteField(field.Id)">
                                                 D
                                             </button>
@@ -151,20 +151,20 @@ else
                                         <div class="split-cell-right">
                                             @if (editingNotificationId == notification.Id)
                                             {
-                                                <button class="mini-icon edit"
+                                                <button class="mini-icon-edit"
                                                         @onclick="() => SaveNotification(notification.Id)">
                                                     Save
                                                 </button>
                                             }
                                             else
                                             {
-                                                <button class="mini-icon edit"
+                                                <button class="mini-icon-edit"
                                                         @onclick="() => StartEditNotification(notification)">
                                                     E
                                                 </button>
                                             }
 
-                                            <button class="mini-icon delete"
+                                            <button class="mini-icon-delete"
                                                     @onclick="() => DeleteNotification(notification.Id)">
                                                 D
                                             </button>
@@ -210,7 +210,7 @@ else
                                         @file.FileName
 
                                         <div class="split-cell-right">
-                                            <button class="mini-icon edit"
+                                            <button class="mini-icon-edit"
                                                     @onclick="() => DownloadFile(file.Id)"
                                                     >
                                                 Download
@@ -225,7 +225,7 @@ else
                                                 }
                                             
 
-                                            <button class="mini-icon delete"
+                                            <button class="mini-icon-delete"
                                                     @onclick="() => DeleteFile(file.Id)">
                                                 Delete
                                             </button>
@@ -244,8 +244,13 @@ else
 
             <div class="info-section-header">
                 <h3>Components</h3>
-                <button class="mini-btn-plus" @onclick="() => showAddModal = true">+</button>
+                <button class="mini-btn-plus" @onclick="() => showAddPopup = true">+</button>
             </div>
+
+            <CreatePopup
+                    @bind-IsVisible="showAddPopup"
+                    OnSubmit="LoadItem"
+                    parentID="@currentItem.Id" />
 
             @if (subComponents.Count == 0)
             {
@@ -253,7 +258,8 @@ else
             }
             else
             {
-                <DeletePopup @bind-IsVisible="showDeleteModel" Id="@currCompID" parentID="@currCompParentID" name="@currCompName" OnSubmit="LoadItem"/>
+                <DeletePopup @bind-IsVisible="showDeletePopup" Id="@currCompID" parentID="@currCompParentID" name="@currCompName" OnSubmit="LoadItem"/>
+                <EditPopup @bind-IsVisible="showEditPopup" Id="@currCompID" name="@currCompName" OnSubmit="LoadItem"/>
                 <table class="info-table">
                     <thead>
                         <tr>
@@ -271,7 +277,8 @@ else
                                         <button @onclick="() => OpenComponent(component.Id)">
                                             More Info
                                         </button>
-                                        <button class="mini-icon delete" @onclick="() => TryShowDeletePopup(component.Id, component.ParentId, component.Name)">
+                                        <button class="mini-icon-edit" @onclick="() => TryShowEditPopup(component.Id, component.Name)">E</button>
+                                        <button class="mini-icon-delete" @onclick="() => TryShowDeletePopup(component.Id, component.ParentId, component.Name)">
                                             D
                                         </button>
                                     </div>
@@ -280,11 +287,6 @@ else
                         }
                     </tbody>
                 </table>
-
-                <CreatePopup
-                    @bind-IsVisible="showAddModal"
-                    OnSubmit="LoadItem"
-                    parentID="@Id" />
             }
 
         </section>
@@ -297,11 +299,12 @@ else
     [Parameter]
     public int Id { get; set; }
 
-    private bool showAddModal = false;
+    // Component editing
+    private bool showAddPopup = false;
 
-    private bool showDeleteModel = false;
+    private bool showDeletePopup = false;
 
-    private bool showEditModel = false;
+    private bool showEditPopup = false;
 
     private bool isLoading = true;
 
@@ -379,22 +382,19 @@ else
 
     private void TryShowDeletePopup(int componentId, int? parentID, string compName)
     {
-        if(showDeleteModel == true || showEditModel == true || parentID is null)
+        if(showDeletePopup == true || showEditPopup == true)
         {
-            // If it is true, another model is already being displayed, so do not display anything
+            // If it is true, another popup is already being displayed, so do not display anything
             return;
         } else
         {
-            @* int normalInt = parentID ?? 0; *@
-
-
             // Set the values of the display
             currCompID = componentId;
             currCompParentID = parentID;
             currCompName = compName;
 
-            // Show the model
-            showDeleteModel = true;
+            // Show the popup
+            showDeletePopup = true;
         }
     }
 
@@ -553,6 +553,23 @@ else
         {
             downloadingFileId = null;
             await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void TryShowEditPopup(int compId, string compName)
+    {
+        if(showDeletePopup == true || showEditPopup == true)
+        {
+            // If it is true, another model is already being displayed, so do not display anything
+            return;
+        } else
+        {
+            // Set the values of the display
+            currCompID = compId;
+            currCompName = compName;
+
+            // Show the model
+            showEditPopup = true;
         }
     }
 }
