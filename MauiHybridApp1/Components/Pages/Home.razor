@@ -46,14 +46,14 @@
         }
         else
         {
-            
+            <DeletePopup @bind-IsVisible="showDeletePopup" Id="@currCompID" name="@currCompName" OnSubmit="LoadSystems"/>
             @foreach (var system in filteredSystems)
             {
                 <SystemCard
                     @key="system.Id"
                     Title="@system.Name"
                     Id="@system.Id.ToString()"
-                    OnDelete="LoadSystems" />
+                    OnDelete="() => ShowDeletePopup(system.Id, parentID: null, system.Name)" />
             }
             
         }
@@ -63,6 +63,10 @@
 @code {
     private bool showModal = false;
     private bool isLoading = true;
+
+    private bool showDeletePopup = false;
+    private int currCompID { get; set; } = 0;
+    private string currCompName { get; set; } = "";
 
     private string? errorMessage;
 
@@ -79,6 +83,23 @@
                 StringComparison.OrdinalIgnoreCase
             ) ?? false)
         );
+
+    private void ShowDeletePopup(int componentId, int? parentID, string compName)
+    {
+        if(showDeletePopup == true)
+        {
+            // If it is true, another popup is already being displayed, so do not display anything
+            return;
+        } else
+        {
+            // Set the values of the display
+            currCompID = componentId;
+            currCompName = compName;
+
+            // Show the popup
+            showDeletePopup = true;
+        }
+    }
 
     private async Task LoadSystems()
     {
