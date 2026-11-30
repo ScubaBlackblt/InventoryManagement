@@ -29,7 +29,7 @@ else
         <section class="info-section">
             <div class="info-section-header">
                 <h3>Fields</h3>
-                <button class="mini-btn-plus" @onclick="() => showAddPopup_Field = true">+</button>
+                <button class="mini-btn-plus" title="Add Field" @onclick="() => showAddPopup_Field = true">+</button>
             </div>
 
             <CreateField_Popup 
@@ -79,22 +79,22 @@ else
                                         <div class="split-right">
                                             @if (editingFieldId == field.Id)
                                             {
-                                                <button class="mini-icon-edit"
+                                                <button class="mini-icon-edit" title="Save"
                                                         @onclick="() => SaveField(field.Id)">
-                                                    Save
+                                                    <span class="save-icon" aria-hidden="true"></span>
                                                 </button>
                                             }
                                             else
                                             {
-                                                <button class="mini-icon-edit"
+                                                <button class="mini-icon-edit" title="Edit"
                                                         @onclick="() => StartEditField(field)">
-                                                    E
+                                                    <span class="edit-icon" aria-hidden="true"></span>
                                                 </button>
                                             }
 
-                                            <button class="mini-icon-delete"
+                                            <button class="mini-icon-delete" title="Delete"
                                                     @onclick="() => DeleteField(field.Id)">
-                                                D
+                                                <span class="delete-icon" aria-hidden="true"></span>
                                             </button>
                                         </div>
                                     </div>
@@ -110,7 +110,7 @@ else
         <section class="info-section">
             <div class="info-section-header">
                 <h3>Notifications</h3>
-                <button class="mini-btn-plus" @onclick="() => showAddPopup_Notification = true">+</button>
+                <button class="mini-btn-plus" title="Add Notification" @onclick="() => showAddPopup_Notification = true">+</button>
             </div>
 
             <CreateNotification_Popup 
@@ -162,22 +162,22 @@ else
                                         <div class="split-right">
                                             @if (editingNotificationId == notification.Id)
                                             {
-                                                <button class="mini-icon-edit"
+                                                <button class="mini-icon-edit" title="Save"
                                                         @onclick="() => SaveNotification(notification.Id)">
-                                                    Save
+                                                    <span class="save-icon" aria-hidden="true"></span>
                                                 </button>
                                             }
                                             else
                                             {
-                                                <button class="mini-icon-edit"
+                                                <button class="mini-icon-edit" title="Edit"
                                                         @onclick="() => StartEditNotification(notification)">
-                                                    E
+                                                    <span class="edit-icon" aria-hidden="true"></span>
                                                 </button>
                                             }
 
-                                            <button class="mini-icon-delete"
+                                            <button class="mini-icon-delete" title="Delete"
                                                     @onclick="() => DeleteNotification(notification.Id)">
-                                                D
+                                                <span class="delete-icon" aria-hidden="true"></span>
                                             </button>
                                         </div>
                                     </div>
@@ -193,7 +193,7 @@ else
         <section class="info-section">
             <div class="info-section-header">
                 <h3>Files</h3>
-                <button class="mini-btn-plus" @onclick="() => SelectUploadFile(currentItem.Id)">+</button>
+                <button class="mini-btn-plus" title="Add File" @onclick="() => SelectUploadFile(currentItem.Id)">+</button>
             </div>
 
             @if (currentItem.Files.Count == 0)
@@ -216,10 +216,10 @@ else
                                     @file.FileName
 
                                     <div class="split-right">
-                                        <button class="mini-icon-edit"
+                                        <button class="mini-icon-edit" title="Download"
                                                 @onclick="() => DownloadFile(file.Id)"
                                                 >
-                                            Download
+                                            <span class="download-icon" aria-hidden="true"></span>
                                         </button>
 
                                         @if (downloadingFileId == file.Id)
@@ -231,9 +231,9 @@ else
                                             }
                                         
                                     
-                                        <button class="mini-icon-delete"
+                                        <button class="mini-icon-delete" title="Delete"
                                                 @onclick="() => DeleteFile(file.Id)">
-                                            Delete
+                                            <span class="delete-icon" aria-hidden="true"></span>
                                         </button>
                                     </div>
                                 </td>
@@ -249,7 +249,7 @@ else
 
             <div class="info-section-header">
                 <h3>Components</h3>
-                <button class="mini-btn-plus" @onclick="() => showAddPopup_Component = true">+</button>
+                <button class="mini-btn-plus" title="Add Component" @onclick="() => showAddPopup_Component = true">+</button>
             </div>
 
             <CreatePopup
@@ -290,22 +290,22 @@ else
                                         </button>
                                         @if (editingComponentId == component.Id)
                                         {
-                                            <button class="mini-icon-edit"
+                                            <button class="mini-icon-edit" title="Save"
                                                     @onclick="() => SaveComponent(component.Id)">
-                                                Save
+                                                <span class="save-icon" aria-hidden="true"></span>
                                             </button>
                                         }
                                         else
                                         {
-                                            <button class="mini-icon-edit"
+                                            <button class="mini-icon-edit" title="Edit"
                                                     @onclick="() => StartEditComponent(component)">
-                                                E
+                                                <span class="edit-icon" aria-hidden="true"></span>
                                             </button>
                                         }
 
-                                        <button class="mini-icon-delete"
+                                        <button class="mini-icon-delete" title="Delete"
                                                 @onclick="() => TryShowDeletePopup(component.Id, component.ParentId, component.Name)">
-                                            D
+                                            <span class="delete-icon" aria-hidden="true"></span>
                                         </button>
                                     </div>
                                 </td>  
