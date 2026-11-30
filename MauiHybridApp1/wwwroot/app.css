@@ -100,7 +100,7 @@ h1:focus {
     box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.25);
     background-color:rgb(212, 217, 255);
     animation: slideLeft 0.5s ease-out forwards;
-
+    max-height: 125px;
 }
 
 .component-card:hover{
@@ -113,6 +113,7 @@ h1:focus {
     box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.25);
     background-color:rgb(212, 217, 255);
     animation: slideLeft 0.5s ease-out forwards;
+    max-height: 125px;
 }
 
 .system-card:hover{
@@ -122,7 +123,10 @@ h1:focus {
 
 .system-container{
     display: grid;
-    gap: 2%;
+    align-content: start;
+    gap: 2em;
+    height: auto;
+    
 }
 
 /* System Details Styling Below!!! */
@@ -353,22 +357,32 @@ status-overdue:hover{
 }
 
 .popup button[type="cancel"] {
-    background-color:rgb(211, 211, 211);
+    background-color:rgb(171, 170, 170);
     color: #333333;
 }
 
 .popup-delete button[type="cancel"] {
+    background-color:rgb(171, 170, 170);
+    color: #333333;
+}
+
+.popup-delete button[type="cancel"]:hover {
     background-color:rgb(211, 211, 211);
     color: #333333;
 }
 
-.popup button[type="delete"] {
-    background-color:rgb(255, 133, 117);
+.popup button[type="cancel"]:hover {
+    background-color:rgb(211, 211, 211);
     color: #333333;
 }
 
 .popup-delete button[type="delete"] {
     background-color:rgb(255, 133, 117);
+    color: #333333;
+}
+
+.popup-delete button[type="delete"]:hover {
+    background-color:rgb(249, 165, 154);
     color: #333333;
 }
 
