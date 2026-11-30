@@ -27,6 +27,7 @@ main article {
 .sidebar {
     background-image: linear-gradient(180deg, rgb(175, 203, 255) 0%, #5454ae 70%);
     flex-shrink: 0;
+    position: fixed;
 }
 
 .top-row {
@@ -94,5 +95,9 @@ main article {
     article {
         padding-left: 2rem !important;
         padding-right: 1.5rem !important;
+    }
+
+    main {
+        margin-left: 300px; /* Reserves space for the fixed sidebar */
     }
 }
