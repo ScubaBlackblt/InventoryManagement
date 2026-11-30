@@ -28,7 +28,6 @@
 
                     <div class="button-div">
                         <button type="delete" @onclick="DeleteSystem_AND_SubComponents">Delete selected component and all subcomponents</button>
-                        <button type="delete" @onclick="DeleteSystem_NOT_SubComponents">Delete selected component but link all subcomponents to current component</button>
                         <button type="cancel" @onclick="Close">Cancel deletion</button>
                     </div>
                 }
@@ -69,56 +68,7 @@
 
     private async Task DeleteSystem_AND_SubComponents()
     {
-
-        @* List<InventoryItem> children = Database.GetChildren(Id);
-
-        // Delete the Item
-        Database.DeleteItem(Id); *@
-
-        // Currently, subcomponents are not deleted from db, they just can't be accessed from UI
-        // Possible change?
-
-        // Call the recursive function
-        await DeleteChildren(Id);
-    }
-
-    private async Task DeleteSystem_NOT_SubComponents()
-    {
-        // Go through all the subcomponents and set their parentID to our parent's ID
-        List<InventoryItem> children = Database.GetChildren(Id);
-
-        for(int i=0; i<children.Count; i++)
-        {
-            children.ElementAt(i).ParentId = parentID;
-
-            // Still need to make changes to the database
-        }
-
-        // Delete the Item
         Database.DeleteItem(Id);
-    }
-
-    private async Task DeleteChildren(int ID)
-    {
-        // Get the children
-        List<InventoryItem> children = Database.GetChildren(ID);
-
-        // If the component has no more children, we can delete it
-        if(children == null || children.Count == 0)
-        {
-            // Delete the Item
-            Database.DeleteItem(Id);
-            return;
-        }
-
-        // For each child, check if it has children
-        foreach(var child in children)
-        {
-            await DeleteChildren(child.Id);
-        }
-
-        // Try to delete itself again
-        await DeleteChildren(ID);
     }
 
     private async Task HandleValidSubmit()
