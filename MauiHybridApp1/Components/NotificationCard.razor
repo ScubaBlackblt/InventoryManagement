@@ -6,36 +6,42 @@
     <h3>@Title</h3>
     <p>@Value</p>
     <button @onclick="DeleteSystem">Delete</button>
+    <button @onclick="() => OpenComponent(ParentID)">View Component</button>
 </div>
 
 @code {
     // Parameters pass data from parent to child
     [Parameter] 
-    public string Title { get; set; } = "Component Name";
+    public string Title { get; set; } = "Notification";
 
     [Parameter] 
     public string Value { get; set; } = "Date";
 
     [Parameter]
-    public string ParentID { get; set; } = "0";
+    public int ParentID { get; set; }
 
     [Parameter]
-    public string Id { get; set; } = "0";
+    public int Id { get; set; }
 
     [Parameter]
     public EventCallback OnDelete { get; set; }
 
     private async Task DeleteSystem()
     {
-        if (!int.TryParse(Id, out int notificationId))
-            return;
+        @* if (!int.TryParse(Id, out int notificationId))
+            return; *@
 
 
-        Database.DeleteNotification(notificationId);
+        Database.DeleteNotification(Id);
 
         await OnDelete.InvokeAsync();
     }
 
     [Parameter] public string CssClass { get; set; } = string.Empty;
+
+    private void OpenComponent(int componentId)
+    {
+        NavigationManager.NavigateTo($"/system/{componentId}");
+    }
 
 }

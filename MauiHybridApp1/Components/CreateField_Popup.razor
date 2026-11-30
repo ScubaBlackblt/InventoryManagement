@@ -1,0 +1,81 @@
+@using System.ComponentModel.DataAnnotations
+@using InventoryManagment.Data
+@inject InventoryDatabase Database
+
+
+@if (IsVisible)
+{
+    <div class="popup-backdrop">
+        <div class="popup">
+            <EditForm Model="@FormData" OnValidSubmit="HandleValidSubmit" >
+                <h3>Creating a New Field</h3>
+                <br />
+
+                <label>Enter Field Name: </label>
+                <InputText @bind-Value="FormData.Name" />
+                <ValidationMessage For="@(() => FormData.Name)" />
+                <br />
+                <label>Enter Field Value: </label>
+                <InputText @bind-Value="FormData.Value" />
+                <ValidationMessage For="@(() => FormData.Value)" />
+                <br />
+                <br />
+                <button type="cancel" @onclick="Cancel">Cancel</button>
+                <button type="submit">Save</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+
+@code {
+
+    [Parameter] public int parentID { get; set ;}
+
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
+    [Parameter] public EventCallback<UserInputModel> OnSubmit { get; set; }
+
+    private UserInputModel FormData { get; set; } = new();
+
+    private async Task Cancel()
+    {
+        // Cancel the creation
+        FormData = new();
+        await Close();
+    }
+
+    private async Task Close()
+    {
+        // Hide the popup
+        IsVisible = false;
+        await IsVisibleChanged.InvokeAsync(IsVisible);
+    }
+
+    public class UserInputModel
+    {
+        [Required(ErrorMessage = "Both fields are required.")]
+        public string Name { get; set; } = string.Empty;
+
+        public string Value { get; set; } = string.Empty;
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        // Make sure fields are filled
+        if (string.IsNullOrWhiteSpace(FormData.Name) || string.IsNullOrWhiteSpace(FormData.Value))
+            return;
+
+        // Save the field to the database
+        int newId = Database.AddCustomField(parentID, FormData.Name.Trim(), FormData.Value.Trim());
+
+        // Notify the parent component
+        await OnSubmit.InvokeAsync(FormData);
+
+        // Reset the form
+        FormData = new();
+
+        // Close the popup
+        await Close();
+    }
+}

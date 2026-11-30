@@ -37,7 +37,8 @@ else
                 Value="@(DateTime.TryParse(notification.Date, out var date)
                         ? date.ToString("MM/dd/yyyy")
                         : notification.Date)"
-                Id="@notification.Id.ToString()"
+                Id="@notification.Id"
+                ParentID="@notification.ItemId"
                 OnDelete="Loadnotifications" />
         }
     </section>
