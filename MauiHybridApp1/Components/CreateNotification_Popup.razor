@@ -1,0 +1,91 @@
+@using System.ComponentModel.DataAnnotations
+@using InventoryManagment.Data
+@using Microsoft.UI.Xaml.Controls
+@inject InventoryDatabase Database
+
+
+@if (IsVisible)
+{
+    <div class="popup-backdrop">
+        <div class="popup">
+            <EditForm Model="@FormData" OnValidSubmit="HandleValidSubmit">
+                <h3>Creating a New Notification</h3>
+                <br />
+
+                <label>Enter Notification Name: </label>
+                <InputText @bind-Value="FormData.Name" />
+                <ValidationMessage For="@(() => FormData.Name)" />
+                <br />
+                <label>Select Notification Date: </label>
+                <InputDate @bind-Value="FormData.Date" />
+                <ValidationMessage For="@(() => FormData.Date)" />
+                <br />
+                <br />
+                <button type="cancel" @onclick="Cancel">Cancel</button>
+                <button type="submit">Save</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+
+@code {
+
+    [Parameter] public int parentID { get; set ;}
+
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
+    [Parameter] public EventCallback<UserInputModel> OnSubmit { get; set; }
+
+    private UserInputModel FormData { get; set; } = new();
+
+    private async Task Cancel()
+    {
+        // Cancel the creation
+        FormData = new();
+        await Close();
+    }
+
+    private async Task Close()
+    {
+        // Hide the popup
+        IsVisible = false;
+        await IsVisibleChanged.InvokeAsync(IsVisible);
+    }
+
+    public class UserInputModel
+    {
+        [Required(ErrorMessage = "Both fields are required.")]
+        public string Name { get; set; } = string.Empty;
+
+        public DateTime Date { get; set; } = DateTime.Today;
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        // Make sure fields are filled
+        if (string.IsNullOrWhiteSpace(FormData.Name))
+            return;
+
+
+        // Turn the date into a string 
+        string date = FormData.Date.ToString("yyyy-MM-dd");
+
+        // Save the notification to the database
+        int newId = await Task.Run(() =>
+            Database.AddNotification(
+                parentID,
+                FormData.Name,
+                date
+            ));
+
+        // Notify the parent component
+        await OnSubmit.InvokeAsync(FormData);
+
+        // Reset the form
+        FormData = new();
+
+        // Close the popup
+        await Close();
+    }
+}

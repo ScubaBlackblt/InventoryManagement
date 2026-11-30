@@ -30,9 +30,14 @@ else
         <section class="info-section">
             <div class="info-section-header">
                 <h3>Fields</h3>
-                <button class="mini-btn-plus">+</button>
+                <button class="mini-btn-plus" @onclick="() => showAddPopup_Field = true">+</button>
             </div>
-            
+
+            <CreateField_Popup 
+                @bind-IsVisible="showAddPopup_Field" 
+                parentID="@currentItem.Id"
+                OnSubmit="LoadItem"
+            />            
 
             @if (currentItem.Fields.Count == 0)
             {
@@ -106,8 +111,14 @@ else
         <section class="info-section">
             <div class="info-section-header">
                 <h3>Notifications</h3>
-                <button class="mini-btn-plus">+</button>
+                <button class="mini-btn-plus" @onclick="() => showAddPopup_Notification = true">+</button>
             </div>
+
+            <CreateNotification_Popup 
+                @bind-IsVisible="showAddPopup_Notification" 
+                parentID="@currentItem.Id"
+                OnSubmit="LoadItem"
+            /> 
 
             @if (currentItem.Notification.Count == 0)
             {
@@ -245,11 +256,11 @@ else
 
             <div class="info-section-header">
                 <h3>Components</h3>
-                <button class="mini-btn-plus" @onclick="() => showAddPopup = true">+</button>
+                <button class="mini-btn-plus" @onclick="() => showAddPopup_Component = true">+</button>
             </div>
 
             <CreatePopup
-                    @bind-IsVisible="showAddPopup"
+                    @bind-IsVisible="showAddPopup_Component"
                     OnSubmit="LoadItem"
                     parentID="@currentItem.Id" />
 
@@ -259,8 +270,7 @@ else
             }
             else
             {
-                <DeletePopup @bind-IsVisible="showDeletePopup" Id="@currCompID" parentID="@currCompParentID" name="@currCompName" OnSubmit="LoadItem"/>
-                <EditPopup @bind-IsVisible="showEditPopup" Id="@currCompID" name="@currCompName" OnSubmit="LoadItem"/>
+                <DeletePopup @bind-IsVisible="showDeletePopup_Component" Id="@currCompID" parentID="@currCompParentID" name="@currCompName" OnSubmit="LoadItem"/>
                 <table class="info-table">
                     <thead>
                         <tr>
@@ -326,21 +336,20 @@ else
     private bool isLoading = true;
 
     // Component editing
-    private bool showAddPopup = false;
-
-    private bool showDeletePopup = false;
-
-    private bool showEditPopup = false;
+    private bool showAddPopup_Component = false;
+    private bool showDeletePopup_Component = false;
     private int? editingComponentId = null;
     private string editComponentName = "";
 
 
     // Field editing
+    private bool showAddPopup_Field = false;
     private int? editingFieldId = null;
     private string editFieldName = "";
     private string editFieldValue = "";
 
     // Notification editing
+    private bool showAddPopup_Notification = false;
     private int? editingNotificationId = null;
     private string editNotificationName = "";
     private DateTime editNotificationDate = DateTime.Today;
@@ -352,7 +361,7 @@ else
     private InventoryItem? currentItem;
     private List<InventoryItem> subComponents = new();
 
-    // Variables below are used for the edit and delete component options
+    // Variables below are used when deleting a component
     private int currCompID { get; set; } = 0;
 
     private int? currCompParentID { get; set; } = 0;
@@ -409,7 +418,7 @@ else
 
     private void TryShowDeletePopup(int componentId, int? parentID, string compName)
     {
-        if(showDeletePopup == true || showEditPopup == true)
+        if(showDeletePopup_Component == true)
         {
             // If it is true, another popup is already being displayed, so do not display anything
             return;
@@ -421,7 +430,7 @@ else
             currCompName = compName;
 
             // Show the popup
-            showDeletePopup = true;
+            showDeletePopup_Component = true;
         }
     }
 
@@ -602,20 +611,4 @@ else
         }
     }
 
-    private void TryShowEditPopup(int compId, string compName)
-    {
-        if(showDeletePopup == true || showEditPopup == true)
-        {
-            // If it is true, another model is already being displayed, so do not display anything
-            return;
-        } else
-        {
-            // Set the values of the display
-            currCompID = compId;
-            currCompName = compName;
-
-            // Show the model
-            showEditPopup = true;
-        }
-    }
 }
