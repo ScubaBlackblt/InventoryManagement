@@ -6,7 +6,6 @@
 @inject InventoryDatabase Database
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JS
-<h1>System Details</h1>
 
 <button type="button" class="btn btn-secondary" @onclick="GoBack">
     ← Back
@@ -160,7 +159,7 @@ else
                                                 : notification.Date)
                                         }
 
-                                        <div class="split-cell-right">
+                                        <div class="split-right">
                                             @if (editingNotificationId == notification.Id)
                                             {
                                                 <button class="mini-icon-edit"
@@ -213,35 +212,29 @@ else
                         @foreach (var file in currentItem.Files)
                         {
                             <tr @key="file.Id">
-                                <td>
+                                <td class="split-cell">
                                     @file.FileName
-                                </td>
-                                <td>
-                                    <div class="split-cell">
 
-                                        @file.FileName
+                                    <div class="split-right">
+                                        <button class="mini-icon-edit"
+                                                @onclick="() => DownloadFile(file.Id)"
+                                                >
+                                            Download
+                                        </button>
 
-                                        <div class="split-cell-right">
-                                            <button class="mini-icon-edit"
-                                                    @onclick="() => DownloadFile(file.Id)"
-                                                    >
-                                                Download
-                                            </button>
-
-                                            @if (downloadingFileId == file.Id)
-                                                {
-                                                    <div class="download-progress">
-                                                        <progress value="@downloadProgress" max="100"></progress>
-                                                        <span>@downloadProgress%</span>
-                                                    </div>
-                                                }
-                                            
-
-                                            <button class="mini-icon-delete"
-                                                    @onclick="() => DeleteFile(file.Id)">
-                                                Delete
-                                            </button>
-                                        </div>
+                                        @if (downloadingFileId == file.Id)
+                                            {
+                                                <div class="download-progress">
+                                                    <progress value="@downloadProgress" max="100"></progress>
+                                                    <span>@downloadProgress%</span>
+                                                </div>
+                                            }
+                                        
+                                    
+                                        <button class="mini-icon-delete"
+                                                @onclick="() => DeleteFile(file.Id)">
+                                            Delete
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -275,14 +268,13 @@ else
                     <thead>
                         <tr>
                             <th>Component Name</th>
-                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var component in subComponents)
                         {
                             <tr @key="component.Id">
-                                <td>
+                                <td class="split-cell">
                                     @if (editingComponentId == component.Id)
                                     {
                                         <input type="text" @bind="editComponentName" />
@@ -291,32 +283,32 @@ else
                                     {
                                         @component.Name
                                     }
-                                </td>  
-                                                                      
-                                <td class="split-right">
-                                    <button @onclick="() => OpenComponent(component.Id)">
-                                        More Info
-                                    </button>
-                                    @if (editingComponentId == component.Id)
-                                    {
-                                        <button class="mini-icon-edit"
-                                                @onclick="() => SaveComponent(component.Id)">
-                                            Save
-                                        </button>
-                                    }
-                                    else
-                                    {
-                                        <button class="mini-icon-edit"
-                                                @onclick="() => StartEditComponent(component)">
-                                            E
-                                        </button>
-                                    }
 
-                                    <button class="mini-icon-delete"
-                                            @onclick="() => TryShowDeletePopup(component.Id, component.ParentId, component.Name)">
-                                        D
-                                    </button>
-                                </td>
+                                    <div class="split-right">
+                                        <button @onclick="() => OpenComponent(component.Id)">
+                                            More Info
+                                        </button>
+                                        @if (editingComponentId == component.Id)
+                                        {
+                                            <button class="mini-icon-edit"
+                                                    @onclick="() => SaveComponent(component.Id)">
+                                                Save
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button class="mini-icon-edit"
+                                                    @onclick="() => StartEditComponent(component)">
+                                                E
+                                            </button>
+                                        }
+
+                                        <button class="mini-icon-delete"
+                                                @onclick="() => TryShowDeletePopup(component.Id, component.ParentId, component.Name)">
+                                            D
+                                        </button>
+                                    </div>
+                                </td>  
                             </tr>
                         }
                     </tbody>
