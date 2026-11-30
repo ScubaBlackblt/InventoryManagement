@@ -42,7 +42,7 @@
         if (!int.TryParse(Id, out int systemId))
             return;
 
-        Database.DeleteItem(systemId);
+        @* Database.DeleteItem(systemId); *@
 
         await OnDelete.InvokeAsync();
     }
