@@ -1,4 +1,10 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿
+@using InventoryManagment.Data
+@inject InventoryDatabase Database
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="">Inventory Management System</a>
     </div>
@@ -8,23 +14,136 @@
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
     <nav class="nav flex-column">
+
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Dashboard
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span>
+                Dashboard
             </NavLink>
         </div>
 
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="tutorial">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> App Tutorial
+                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span>
+                App Tutorial
             </NavLink>
         </div>
 
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="notification">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Notifications
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span>
+                Notifications
             </NavLink>
         </div>
+
+        <hr />
+
+        <div class="nav-item px-3">
+            <button class="nav-link"
+                    @onclick="DownloadDatabase"
+                    disabled="@databaseBusy">
+
+                <span class="bi bi-download" aria-hidden="true"></span>
+                Download Database
+            </button>
+        </div>
+
+        <div class="nav-item px-3">
+            <button class="nav-link"
+                    @onclick="UploadDatabase"
+                    disabled="@databaseBusy">
+
+                <span class="bi bi-upload" aria-hidden="true"></span>
+                Upload Database
+            </button>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(databaseMessage))
+        {
+            <div class="nav-item px-3">
+                <small class="database-message">
+                    @databaseMessage
+                </small>
+            </div>
+        }
+
     </nav>
 </div>
 
+@code {
+    private bool databaseBusy;
+    private string? databaseMessage;
+
+    private async Task DownloadDatabase()
+    {
+        try
+        {
+            databaseBusy = true;
+            databaseMessage = "Preparing database...";
+
+            await InvokeAsync(StateHasChanged);
+
+            var file = await Windows.Storage.DownloadsFolder.CreateFileAsync(
+                "InventoryDatabase.db",
+                Windows.Storage.CreationCollisionOption.GenerateUniqueName);
+
+            Database.ExportDatabase(file.Path);
+
+            databaseMessage = $"Downloaded: {file.Name}";
+        }
+        catch (Exception ex)
+        {
+            databaseMessage = $"Download failed: {ex.Message}";
+        }
+        finally
+        {
+            databaseBusy = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task UploadDatabase()
+    {
+        try
+        {
+            databaseBusy = true;
+
+            await InvokeAsync(StateHasChanged);
+
+            var file = await Microsoft.Maui.Storage.FilePicker.Default.PickAsync(
+                new PickOptions
+                {
+                    PickerTitle = "Select a database",
+                    FileTypes = new FilePickerFileType(
+                        new Dictionary<DevicePlatform, IEnumerable<string>>
+                        {
+                            { DevicePlatform.WinUI, new[] { ".db" } }
+                        })
+                });
+            
+            if (file == null)
+            {
+                databaseMessage = "Upload cancelled.";
+                return;
+            }
+            
+            Database.ImportDatabase(file.FullPath);
+
+            databaseMessage = "Database imported successfully!";
+
+            // Refresh the page to display the newly imported items.
+            NavigationManager.NavigateTo(
+                NavigationManager.Uri,
+                forceLoad: true);
+        }
+        catch (Exception ex)
+        {
+            databaseMessage = $"Upload failed: {ex.Message}";
+        }
+        finally
+        {
+            databaseBusy = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+}

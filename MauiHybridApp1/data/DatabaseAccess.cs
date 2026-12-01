@@ -46,7 +46,7 @@ public class InventoryFile
 public class InventoryDatabase
 {
     private readonly string _connectionString;
-    private readonly string _databasePath;
+    public readonly string _databasePath;
     private readonly string _backupPath;
 
     public InventoryDatabase(string databasePath)
@@ -1315,6 +1315,355 @@ public class InventoryDatabase
         }
     }
 
+    public void ExportDatabase(string destinationPath)
+    {
+        string fullPath = Path.GetFullPath(destinationPath);
+
+        using (var source = OpenConnection())
+        using (var destination = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = fullPath,
+                ForeignKeys = true
+            }.ToString()))
+        {
+            destination.Open();
+
+            source.BackupDatabase(destination);
+        }
+
+        // Verify the exported database.
+        using var verifyConnection = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = fullPath,
+                ForeignKeys = true,
+                Mode = SqliteOpenMode.ReadOnly
+            }.ToString());
+
+        verifyConnection.Open();
+        VerifyDatabaseIntegrity(verifyConnection);
+    }
+
+    public void ImportDatabase(string sourcePath)
+    {
+        if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
+            throw new FileNotFoundException("The selected database could not be found.");
+    
+        string fullSourcePath = Path.GetFullPath(sourcePath);
+    
+        if (string.Equals(fullSourcePath, _databasePath, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(fullSourcePath, _backupPath, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "You cannot import the active database or its backup.");
+        }
+    
+        // Open the uploaded database as read-only.
+        using var source = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = fullSourcePath,
+                Mode = SqliteOpenMode.ReadOnly,
+                ForeignKeys = true
+            }.ToString());
+    
+        source.Open();
+    
+        // Validate its integrity and checksums before importing anything.
+        VerifyDatabaseIntegrity(source);
+    
+        using (var check = source.CreateCommand())
+        {
+            check.CommandText = "PRAGMA foreign_key_check;";
+    
+            using var reader = check.ExecuteReader();
+    
+            if (reader.Read())
+                throw new InvalidDataException(
+                    "The uploaded database contains invalid item references.");
+        }
+    
+        // Load the uploaded item hierarchy.
+        var items = new List<(int Id, string Name, int? ParentId)>();
+    
+        using (var command = source.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT Id, Name, ParentId
+                FROM Items
+                ORDER BY Id;
+                """;
+    
+            using var reader = command.ExecuteReader();
+    
+            while (reader.Read())
+            {
+                items.Add((
+                    reader.GetInt32(0),
+                    reader.GetString(1),
+                    reader.IsDBNull(2) ? null : reader.GetInt32(2)
+                ));
+            }
+        }
+    
+        // Preserve the current database before importing.
+        CreateBackup();
+    
+        using var target = OpenConnection();
+        using var transaction = target.BeginTransaction();
+    
+        // Maps uploaded item IDs to their newly generated IDs.
+        var idMap = new Dictionary<int, int>();
+    
+        try
+        {
+            // Import items parent-first so their hierarchy is preserved.
+            var pending = new List<(int Id, string Name, int? ParentId)>(items);
+    
+            while (pending.Count > 0)
+            {
+                bool addedItem = false;
+    
+                for (int i = pending.Count - 1; i >= 0; i--)
+                {
+                    var item = pending[i];
+    
+                    // Wait until the parent has been imported.
+                    if (item.ParentId.HasValue &&
+                        !idMap.ContainsKey(item.ParentId.Value))
+                    {
+                        continue;
+                    }
+    
+                    int? newParentId = item.ParentId.HasValue
+                        ? idMap[item.ParentId.Value]
+                        : null;
+    
+                    int newId;
+    
+                    using (var insert = target.CreateCommand())
+                    {
+                        insert.Transaction = transaction;
+                        insert.CommandText = """
+                            INSERT INTO Items (Name, ParentId, Checksum)
+                            VALUES ($name, $parentId, '');
+                            SELECT last_insert_rowid();
+                            """;
+    
+                        insert.Parameters.AddWithValue("$name", item.Name);
+                        insert.Parameters.AddWithValue(
+                            "$parentId",
+                            (object?)newParentId ?? DBNull.Value);
+    
+                        newId = Convert.ToInt32(insert.ExecuteScalar());
+                    }
+    
+                    using (var update = target.CreateCommand())
+                    {
+                        update.Transaction = transaction;
+                        update.CommandText = """
+                            UPDATE Items
+                            SET Checksum = $checksum
+                            WHERE Id = $id;
+                            """;
+    
+                        update.Parameters.AddWithValue(
+                            "$checksum",
+                            GenerateChecksum(newId, item.Name, newParentId));
+    
+                        update.Parameters.AddWithValue("$id", newId);
+                        update.ExecuteNonQuery();
+                    }
+    
+                    idMap.Add(item.Id, newId);
+                    pending.RemoveAt(i);
+                    addedItem = true;
+                }
+    
+                if (!addedItem)
+                {
+                    throw new InvalidDataException(
+                        "The uploaded database contains an invalid item hierarchy.");
+                }
+            }
+    
+            // Import custom fields.
+            using (var command = source.CreateCommand())
+            {
+                command.CommandText = """
+                    SELECT ItemId, Field, Value
+                    FROM CustomFields;
+                    """;
+    
+                using var reader = command.ExecuteReader();
+    
+                while (reader.Read())
+                {
+                    int oldItemId = reader.GetInt32(0);
+                    string field = reader.GetString(1);
+                    string value = reader.GetString(2);
+    
+                    int newItemId = idMap[oldItemId];
+                    int newId;
+    
+                    using (var insert = target.CreateCommand())
+                    {
+                        insert.Transaction = transaction;
+                        insert.CommandText = """
+                            INSERT INTO CustomFields
+                                (ItemId, Field, Value, Checksum)
+                            VALUES
+                                ($itemId, $field, $value, '');
+                            SELECT last_insert_rowid();
+                            """;
+    
+                        insert.Parameters.AddWithValue("$itemId", newItemId);
+                        insert.Parameters.AddWithValue("$field", field);
+                        insert.Parameters.AddWithValue("$value", value);
+    
+                        newId = Convert.ToInt32(insert.ExecuteScalar());
+                    }
+    
+                    using var update = target.CreateCommand();
+                    update.Transaction = transaction;
+                    update.CommandText = """
+                        UPDATE CustomFields
+                        SET Checksum = $checksum
+                        WHERE Id = $id;
+                        """;
+    
+                    update.Parameters.AddWithValue(
+                        "$checksum",
+                        GenerateChecksum(newId, newItemId, field, value));
+    
+                    update.Parameters.AddWithValue("$id", newId);
+                    update.ExecuteNonQuery();
+                }
+            }
+    
+            // Import notifications.
+            using (var command = source.CreateCommand())
+            {
+                command.CommandText = """
+                    SELECT ItemId, Notification, Date
+                    FROM Notifications;
+                    """;
+    
+                using var reader = command.ExecuteReader();
+    
+                while (reader.Read())
+                {
+                    int newItemId = idMap[reader.GetInt32(0)];
+                    string notification = reader.GetString(1);
+                    string date = reader.GetString(2);
+                    int newId;
+    
+                    using (var insert = target.CreateCommand())
+                    {
+                        insert.Transaction = transaction;
+                        insert.CommandText = """
+                            INSERT INTO Notifications
+                                (ItemId, Notification, Date, Checksum)
+                            VALUES
+                                ($itemId, $notification, $date, '');
+                            SELECT last_insert_rowid();
+                            """;
+    
+                        insert.Parameters.AddWithValue("$itemId", newItemId);
+                        insert.Parameters.AddWithValue("$notification", notification);
+                        insert.Parameters.AddWithValue("$date", date);
+    
+                        newId = Convert.ToInt32(insert.ExecuteScalar());
+                    }
+    
+                    using var update = target.CreateCommand();
+                    update.Transaction = transaction;
+                    update.CommandText = """
+                        UPDATE Notifications
+                        SET Checksum = $checksum
+                        WHERE Id = $id;
+                        """;
+    
+                    update.Parameters.AddWithValue(
+                        "$checksum",
+                        GenerateChecksum(newId, newItemId, notification, date));
+    
+                    update.Parameters.AddWithValue("$id", newId);
+                    update.ExecuteNonQuery();
+                }
+            }
+    
+            // Import attached files, including their actual contents.
+            using (var command = source.CreateCommand())
+            {
+                command.CommandText = """
+                    SELECT ItemId, FileName, ContentType, FileData
+                    FROM InventoryFiles;
+                    """;
+    
+                using var reader = command.ExecuteReader();
+    
+                while (reader.Read())
+                {
+                    int newItemId = idMap[reader.GetInt32(0)];
+                    string fileName = reader.GetString(1);
+                    string contentType = reader.GetString(2);
+                    byte[] fileData = (byte[])reader["FileData"];
+    
+                    int newId;
+    
+                    using (var insert = target.CreateCommand())
+                    {
+                        insert.Transaction = transaction;
+                        insert.CommandText = """
+                            INSERT INTO InventoryFiles
+                                (ItemId, FileName, ContentType, FileData, Checksum)
+                            VALUES
+                                ($itemId, $fileName, $contentType, $fileData, '');
+                            SELECT last_insert_rowid();
+                            """;
+    
+                        insert.Parameters.AddWithValue("$itemId", newItemId);
+                        insert.Parameters.AddWithValue("$fileName", fileName);
+                        insert.Parameters.AddWithValue("$contentType", contentType);
+                        insert.Parameters.Add("$fileData", SqliteType.Blob).Value = fileData;
+    
+                        newId = Convert.ToInt32(insert.ExecuteScalar());
+                    }
+    
+                    using var update = target.CreateCommand();
+                    update.Transaction = transaction;
+                    update.CommandText = """
+                        UPDATE InventoryFiles
+                        SET Checksum = $checksum
+                        WHERE Id = $id;
+                        """;
+    
+                    update.Parameters.AddWithValue(
+                        "$checksum",
+                        GenerateChecksum(
+                            newId, newItemId, fileName, contentType, fileData));
+    
+                    update.Parameters.AddWithValue("$id", newId);
+                    update.ExecuteNonQuery();
+                }
+            }
+    
+            // Commit all imported records together.
+            transaction.Commit();
+        }
+        catch
+        {
+            // Disposing the uncommitted transaction rolls back the import.
+            throw;
+        }
+    
+        // Verify and back up the merged database.
+        VerifyDatabaseIntegrity();
+        CreateBackup();
+    }
+
     public void AddTestData()
     {
         // Prevent adding duplicate test systems.
@@ -1359,5 +1708,4 @@ public class InventoryDatabase
             "2025-05-07"
         );
     }
-
 }
