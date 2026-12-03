@@ -52,8 +52,9 @@
                 <SystemCard
                     @key="system.Id"
                     Title="@system.Name"
-                    Id="@system.Id.ToString()"
-                    OnDelete="() => ShowDeletePopup(system.Id, parentID: null, system.Name)" />
+                    Id="@system.Id"
+                    OnDelete="() => ShowDeletePopup(system.Id, parentID: null, system.Name)" 
+                    OnUpdate="LoadSystems"/>
             }
             
         }
@@ -129,6 +130,5 @@
     {
         await LoadSystems();
     }
-
     
 }
