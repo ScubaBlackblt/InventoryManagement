@@ -5,6 +5,8 @@
 
 <h1>Notifications</h1>
 
+<button @onclick="DeleteAllOverdue" class="delete">Delete Overdue Notifications</button>
+
 @if (isLoading)
 {
     <p>Loading inventory...</p>
@@ -95,5 +97,25 @@ else
             return "status-due-month";
 
         return "status-default";
+    }
+
+    private async void DeleteAllOverdue()
+    {
+        // Loop through all notifications
+        foreach (var notification in notifications)
+        {
+            // Make sure notification is valid
+            if (!DateTime.TryParse(notification.Date, out var targetDate))
+                continue;
+
+            // Check if the date has past
+            if (targetDate.Date < DateTime.Today)
+            {
+                Database.DeleteNotification(notification.Id);
+            }
+        }
+        
+        // Reload
+        await Loadnotifications();
     }
 }
