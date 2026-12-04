@@ -129,6 +129,12 @@ h1:focus {
     
 }
 
+.system-input{
+    padding: 2px;
+    margin: 4px;
+    width: 230px;
+}
+
 /* System Details Styling Below!!! */
 
 .info-section{
