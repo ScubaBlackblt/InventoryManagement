@@ -484,3 +484,19 @@ status-overdue:hover{
     pointer-events: none;
     z-index: 1;
 }
+
+.notification-overdue-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-left: 6px;
+    border-radius: 50%;
+    background-color: #dc2626;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
+}

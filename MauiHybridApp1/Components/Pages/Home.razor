@@ -164,5 +164,9 @@
 
         return directOverdue + childrenOverdue;
     }
+
+    private int TotalOverdueNotifications =>
+        systems.Sum(system => GetOverdueCount(system));
+
     
 }
