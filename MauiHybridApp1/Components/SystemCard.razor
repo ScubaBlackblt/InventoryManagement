@@ -3,7 +3,13 @@
 @inject InventoryDatabase Database
 
 
-<div class="system-card" style="border: 1px solid #ccc; padding: 16px; margin: 10px;">
+<div class="system-card" style="position: relative; border: 1px solid #ccc; padding: 16px; margin: 10px;">
+    @if (NotificationCount > 0)
+    {
+        <span class="notification-badge" aria-label="@($"{NotificationCount} notifications")">
+            @(NotificationCount > 99 ? "99+" : NotificationCount)
+        </span>
+    }
     @if (editingSystem)
     {
         <input type="text" @bind="editSystemName" />
@@ -58,6 +64,10 @@
     public EventCallback OnDelete { get; set; }
 
     [Parameter]
+    public int NotificationCount { get; set; }
+
+
+    [Parameter]
     public EventCallback OnUpdate { get; set; }
 
     private void NavigateToTarget()
@@ -94,4 +104,7 @@
 
         await OnUpdate.InvokeAsync();
     }
+
+    
+
 }
