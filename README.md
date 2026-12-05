@@ -1,6 +1,96 @@
 # InventoryManagement
 
-Install C#, C# Dev Kit, and .NET Install Tool
 
-dotnet add package Microsoft.EntityFrameworkCore.Sqlite
-dotnet add package Microsoft.EntityFrameworkCore.Design
+
+MauiHybridApp1 – Build, Development, and Installation Guide
+
+1. Switching Between Development and Installer Builds
+
+The application has two configurations: Development and Installer. Switching between them requires changing the WindowsPackageType setting in the project file and the launch profile in launchSettings.json.
+
+Development Configuration
+
+Use this configuration when actively using the project through Visual Studio.
+
+MauiHybridApp1.csproj
+
+<!-- Windows MSIX Packaging -->
+<!-- Make Windows package -->
+<!-- <WindowsPackageType>MSIX</WindowsPackageType> -->
+
+<!-- Local Debug -->
+<WindowsPackageType>None</WindowsPackageType>
+
+Properties/launchSettings.json
+
+{
+  "profiles": {
+    "Windows Machine": {
+      "commandName": "Project",
+      "nativeDebugging": false
+    }
+  }
+}
+
+Purpose:
+
+Runs the application directly through Visual Studio.
+
+Allows normal debugging with breakpoints.
+
+Does not require installing an MSIX package.
+
+Useful for testing code changes during development.
+
+Installer Configuration
+
+Use this configuration when creating an installable version of the application or testing the packaged application.
+
+MauiHybridApp1.csproj
+
+<!-- Windows MSIX Packaging -->
+<!-- Make Windows package -->
+<WindowsPackageType>MSIX</WindowsPackageType>
+
+<!-- Local Debug -->
+<!-- <WindowsPackageType>None</WindowsPackageType> -->
+
+Properties/launchSettings.json
+
+{
+  "profiles": {
+    "Windows Machine": {
+      "commandName": "MsixPackage",
+      "nativeDebugging": false
+    }
+  }
+}
+
+
+2. Creating an Installer
+
+To create an installer for distribution:
+
+Switch the project to the Installer configuration described above.
+
+Open the solution in Visual Studio.
+
+Select Release from the build configuration dropdown.
+
+Right-click the MauiHybridApp1 project in Solution Explorer.
+
+Select Publish.
+
+Choose the MSIX packaging option.
+
+Complete the publishing process.
+
+The publishing output should contain the MSIX package and its associated certificate. Depending on the publishing configuration, it may also include dependency files.
+
+Files Required for Distribution
+
+The following files should be provided to anyone installing the application:
+
+File    Purpose
+.msix   Main application installer
+.cer    Public signing certificate

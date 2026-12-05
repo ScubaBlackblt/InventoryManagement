@@ -1,8 +1,22 @@
+
+// Local Debug
+
 {
-  "profiles": {
-    "Windows Machine": {
-      "commandName": "Project",
-      "nativeDebugging": false
-    }
-  }
+ "profiles": {
+   "Windows Machine": {
+     "commandName": "Project",
+     "nativeDebugging": false
+   }
+ }
 }
+
+// Installer
+
+// {
+//   "profiles": {
+//     "Windows Machine": {
+//       "commandName": "MsixPackage",
+//       "nativeDebugging": false
+//     }
+//   }
+// }

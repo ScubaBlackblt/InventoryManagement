@@ -5,10 +5,6 @@
         <!-- Target Frameworks -->
         <TargetFrameworks>net10.0-windows10.0.19041.0</TargetFrameworks>
 
-        <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">
-            $(TargetFrameworks);net10.0-ios;net10.0-maccatalyst
-        </TargetFrameworks>
-
         <OutputType>Exe</OutputType>
         <RootNamespace>MauiHybridApp1</RootNamespace>
         <UseMaui>true</UseMaui>
@@ -32,7 +28,9 @@
         <ApplicationVersion>1</ApplicationVersion>
 
         <!-- Windows MSIX Packaging -->
+        <!--Make windows package-->
         <!-- <WindowsPackageType>MSIX</WindowsPackageType> -->
+        <!--Local Debugging-->
         <WindowsPackageType>None</WindowsPackageType>
 
         <!-- Supported Platform Versions -->
