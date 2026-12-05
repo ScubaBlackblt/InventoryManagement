@@ -94,3 +94,57 @@ The following files should be provided to anyone installing the application:
 File    Purpose
 .msix   Main application installer
 .cer    Public signing certificate
+
+
+3. Installing the Application on Another Computer
+
+Because the application uses a self-signed certificate, Windows must trust the certificate before allowing the MSIX package to install.
+
+Step 1: Transfer the Installation Files
+
+Copy the following files to the computer where the application will be installed:
+
+The .msix installer.
+
+The .cer certificate.
+
+
+Step 2: Install the Signing Certificate
+
+Double-click the .cer certificate file.
+
+Select Install Certificate.
+
+Choose Local Machine.
+
+Approve the administrator permission prompt if requested.
+
+Select Place all certificates in the following store.
+
+Click Browse.
+
+Select Trusted People.
+
+Click OK and finish the certificate installation.
+
+The certificate publisher must match the publisher specified in the application package.
+
+Current application publisher:
+
+CN=PFW_SoftwareEngi_Team
+
+Step 3: Install the Application
+
+Double-click the .msix installer.
+
+Windows App Installer should open.
+
+Review the application information.
+
+Click Install.
+
+Wait for installation to complete.
+
+Launch the application from the Windows Start Menu.
+
+If Windows reports that a required framework is missing, install the corresponding dependency included with the publishing output or the required Windows App Runtime.
