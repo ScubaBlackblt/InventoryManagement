@@ -3,13 +3,42 @@
 @inject InventoryDatabase Database
 
 
-<div class="system-card" style="border: 1px solid #ccc; padding: 16px; margin: 10px;">
-    <h3>@Title</h3>
-    <button @onclick="NavigateToTarget">More Info</button>
-    <button @onclick="DeleteSystem">Delete</button>
+<div class="system-card" style="position: relative; border: 1px solid #ccc; padding: 16px; margin: 10px;">
+    @if (NotificationCount > 0)
+    {
+        <span class="notification-badge" aria-label="@($"{NotificationCount} notifications")">
+            @(NotificationCount > 99 ? "99+" : NotificationCount)
+        </span>
+    }
+    @if (editingSystem)
+    {
+        <input type="text" class="system-input" @bind="editSystemName" />
+    }
+    else
+    {
+        <h3>@Title</h3>
+    }
+    <div class="button-container">
+        <button @onclick="NavigateToTarget">More Info</button>
+        @if (editingSystem)
+        {
+            @* Show the save button while we are editing *@
+            <button class="mini-icon-edit" title="Save" @onclick="() => SaveSystem(Id)">
+                <span class="save-icon" aria-hidden="true" />
+            </button>
+        }
+        else
+        {
+            @* Show the edit button while we are not editing *@
+            <button class="mini-icon-edit" title="Edit" @onclick="() => StartEditSystem()">
+                <span class="edit-icon" aria-hidden="true" />
+            </button>
+        }
+        <button class="mini-icon-delete" title="Delete" @onclick="DeleteSystem">
+            <span class="delete-icon" aria-hidden="true" />
+        </button>
+    </div>
     
-    <!-- Render custom HTML content provided by the parent -->
-    @ChildContent 
 </div>
 
 @code {
@@ -18,8 +47,10 @@
     public string Title { get; set; } = "System Name";
 
     [Parameter]
-    public string Id { get; set; } = "0";
+    public int Id { get; set; }
 
+    private bool editingSystem = false;
+    private string editSystemName = "";
 
     // RenderFragment captures child HTML or components
     [Parameter]
@@ -32,6 +63,13 @@
     [Parameter]
     public EventCallback OnDelete { get; set; }
 
+    [Parameter]
+    public int NotificationCount { get; set; }
+
+
+    [Parameter]
+    public EventCallback OnUpdate { get; set; }
+
     private void NavigateToTarget()
     {
         NavigationManager.NavigateTo($"/system/{Id}");
@@ -39,11 +77,34 @@
 
     private async Task DeleteSystem()
     {
-        if (!int.TryParse(Id, out int systemId))
-            return;
+        @* if (!int.TryParse(Id, out int systemId))
+            return; *@
 
         @* Database.DeleteItem(systemId); *@
 
         await OnDelete.InvokeAsync();
     }
+
+    // Begin editting a system
+    private void StartEditSystem()
+    {
+        editingSystem = true;
+        editSystemName = Title;
+    }
+
+    // Save system changes
+    private async Task SaveSystem(int systemId)
+    {
+        if (string.IsNullOrWhiteSpace(editSystemName))
+            return;
+
+        await Task.Run(() => Database.UpdateItemName(systemId, editSystemName.Trim()) );
+
+        editingSystem = false;
+
+        await OnUpdate.InvokeAsync();
+    }
+
+    
+
 }

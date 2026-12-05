@@ -144,6 +144,15 @@ else
                                     else
                                     {
                                         @notification.Notification
+
+                                        DateTime today = DateTime.Today;
+
+                                        @if(DateTime.TryParse(notification.Date, out DateTime dueDate) && dueDate.Date < today)
+                                        {
+                                            <span class="notification-overdue-indicator">
+                                                !
+                                            </span>
+                                        }
                                     }
                                 </td>
                                 <td>

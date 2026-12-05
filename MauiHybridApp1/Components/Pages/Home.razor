@@ -52,8 +52,10 @@
                 <SystemCard
                     @key="system.Id"
                     Title="@system.Name"
-                    Id="@system.Id.ToString()"
-                    OnDelete="() => ShowDeletePopup(system.Id, parentID: null, system.Name)" />
+                    Id="@system.Id"
+                    OnDelete="() => ShowDeletePopup(system.Id, parentID: null, system.Name)" 
+                    OnUpdate="LoadSystems"
+                    NotificationCount="@GetOverdueCount(system)"/>
             }
             
         }
@@ -112,8 +114,9 @@
             isLoading = true;
             errorMessage = null;
 
-            // Load root-level systems from the database.
-            systems = await Task.Run(() => Database.GetAllSystems());
+            // Load each system's notifications and descendants so overdue
+            // notifications can be counted across the whole system tree.
+            systems = await Task.Run(LoadSystemTree);
         }
         catch (Exception ex)
         {
@@ -129,6 +132,41 @@
     {
         await LoadSystems();
     }
+
+    private List<InventoryItem> LoadSystemTree()
+    {
+        var rootSystems = Database.GetAllSystems();
+
+        foreach (var system in rootSystems)
+            LoadSystemDetails(system);
+
+        return rootSystems;
+    }
+
+    private void LoadSystemDetails(InventoryItem item)
+    {
+        item.Notification = Database.GetNotifications(item.Id);
+        item.Children = Database.GetChildren(item.Id);
+
+        foreach (var child in item.Children)
+            LoadSystemDetails(child);
+    }
+
+    private int GetOverdueCount(InventoryItem item)
+    {
+        DateTime today = DateTime.Today;
+
+        int directOverdue = item.Notification?.Count(n =>
+            DateTime.TryParse(n.Date, out DateTime dueDate) && dueDate.Date < today
+        ) ?? 0;
+
+        int childrenOverdue = item.Children?.Sum(child => GetOverdueCount(child)) ?? 0;
+
+        return directOverdue + childrenOverdue;
+    }
+
+    private int TotalOverdueNotifications =>
+        systems.Sum(system => GetOverdueCount(system));
 
     
 }
