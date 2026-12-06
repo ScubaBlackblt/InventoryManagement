@@ -5,6 +5,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
 
+// Class containing all info about a component/system
 public class InventoryItem
 {
     public int Id { get; set; }
@@ -16,6 +17,7 @@ public class InventoryItem
     public List<InventoryFile> Files { get; set; } = new();
 }
 
+// Class with the info about a custom field
 public class CustomField
 {
     public int Id { get; set; }
@@ -24,6 +26,7 @@ public class CustomField
     public string Value { get; set; } = "";
 }
 
+// Class with info about a notification
 public class InventoryNotification
 {
     public int Id { get; set; }
@@ -32,6 +35,7 @@ public class InventoryNotification
     public string Date { get; set; } = "";
 }
 
+// Class with info about a component file
 public class InventoryFile
 {
     public int Id { get; set; }
@@ -43,6 +47,8 @@ public class InventoryFile
     public byte[] Data { get; set; } = Array.Empty<byte>();
 }
 
+
+// Main database class. Handles all database operations for this application
 public class InventoryDatabase
 {
     private readonly string _connectionString;
@@ -87,6 +93,7 @@ public class InventoryDatabase
             CreateBackup();
     }
 
+    // Opens an sql connection to database to do sql operations/queres
     private SqliteConnection OpenConnection()
     {
         var connection = new SqliteConnection(_connectionString);
@@ -94,9 +101,7 @@ public class InventoryDatabase
         return connection;
     }
 
-    // SHA-256 is calculated over a JSON representation of the row's values.
-    // Include the primary key and every data column so changes to any of them
-    // are detected.
+    // SHA-256 is calculated over a JSON representation of the row's values
     private static string GenerateChecksum(params object?[] values)
     {
         byte[] data = JsonSerializer.SerializeToUtf8Bytes(values);
@@ -104,11 +109,13 @@ public class InventoryDatabase
         return Convert.ToHexString(hash);
     }
 
+    // Validates if the stored and calc checksum are equal throws exception if not
     private static void VerifyChecksum(string storedChecksum, string calculatedChecksum)
     {
         byte[] stored;
         byte[] calculated;
 
+        // Convert to string fail if can't
         try
         {
             stored = Convert.FromHexString(storedChecksum);
@@ -120,6 +127,7 @@ public class InventoryDatabase
                 "Data integrity check failed: the stored checksum is invalid.", ex);
         }
 
+        // Compare
         if (stored.Length != calculated.Length ||
             !CryptographicOperations.FixedTimeEquals(stored, calculated))
         {
@@ -128,11 +136,13 @@ public class InventoryDatabase
         }
     }
 
+    // Initalizes the database
     private void InitializeDatabase()
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
 
+        // Command to make tables if they do not exist
         command.CommandText = """
             CREATE TABLE IF NOT EXISTS Items (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -180,13 +190,14 @@ public class InventoryDatabase
             );
             """;
 
+        // Execute sql command
         command.ExecuteNonQuery();
 
         EnsureChecksumColumns(connection);
         BackfillMissingChecksums(connection);
     }
 
-    // CREATE TABLE IF NOT EXISTS does not add columns to existing tables.
+    // Checks to make sure all checksums are valid
     private static void EnsureChecksumColumns(SqliteConnection connection)
     {
         EnsureChecksumColumn(connection, "Items");
@@ -228,6 +239,8 @@ public class InventoryDatabase
     {
         using var transaction = connection.BeginTransaction();
 
+
+        // Backfill all items
         while (true)
         {
             int id;
@@ -261,6 +274,8 @@ public class InventoryDatabase
             update.ExecuteNonQuery();
         }
 
+
+        // Backfill all custom fields
         while (true)
         {
             int id, itemId;
@@ -294,6 +309,7 @@ public class InventoryDatabase
             update.ExecuteNonQuery();
         }
 
+        // Backfill all notificications
         while (true)
         {
             int id, itemId;
@@ -327,8 +343,7 @@ public class InventoryDatabase
             update.ExecuteNonQuery();
         }
 
-        // Existing files are migrated with a checksum based on their complete
-        // metadata and contents. Existing non-empty checksums are never replaced.
+        // Backfill all files
         while (true)
         {
             int id, itemId;
@@ -368,6 +383,7 @@ public class InventoryDatabase
         transaction.Commit();
     }
 
+    // Adds item to database
     public int AddItem(string name, int? parentId = null)
     {
         using var connection = OpenConnection();
@@ -375,6 +391,7 @@ public class InventoryDatabase
 
         int id;
 
+        // Add item without checksum
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
@@ -388,6 +405,7 @@ public class InventoryDatabase
             id = Convert.ToInt32(command.ExecuteScalar());
         }
 
+        // Add checksum
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
@@ -402,10 +420,13 @@ public class InventoryDatabase
         }
 
         transaction.Commit();
+
+        // Backup database
         CreateBackup();
         return id;
     }
 
+    // Gets item with id
     public InventoryItem? GetItem(int id)
     {
         using var connection = OpenConnection();
@@ -422,11 +443,13 @@ public class InventoryDatabase
         if (!reader.Read())
             return null;
 
+        // Read command return
         int itemId = reader.GetInt32(0);
         string name = reader.GetString(1);
         int? parentId = reader.IsDBNull(2) ? null : reader.GetInt32(2);
         string storedChecksum = reader.IsDBNull(3) ? "" : reader.GetString(3);
 
+        // Validate Checksum
         VerifyChecksum(storedChecksum, GenerateChecksum(itemId, name, parentId));
 
         return new InventoryItem
@@ -437,40 +460,7 @@ public class InventoryDatabase
         };
     }
 
-    public List<InventoryItem> GetAllItems()
-    {
-        var items = new List<InventoryItem>();
-
-        using var connection = OpenConnection();
-        using var command = connection.CreateCommand();
-
-        command.CommandText = """
-            SELECT Id, Name, ParentId, Checksum
-            FROM Items
-            ORDER BY Id;
-            """;
-
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            int id = reader.GetInt32(0);
-            string name = reader.GetString(1);
-            int? parentId = reader.IsDBNull(2) ? null : reader.GetInt32(2);
-            string storedChecksum = reader.IsDBNull(3) ? "" : reader.GetString(3);
-
-            VerifyChecksum(storedChecksum, GenerateChecksum(id, name, parentId));
-
-            items.Add(new InventoryItem
-            {
-                Id = id,
-                Name = name,
-                ParentId = parentId
-            });
-        }
-
-        return items;
-    }
-
+    // Updates an items name
     public bool UpdateItemName(int id, string name)
     {
         using var connection = OpenConnection();
@@ -478,6 +468,7 @@ public class InventoryDatabase
 
         int? parentId;
 
+        //Verify item exists
         using (var select = connection.CreateCommand())
         {
             select.Transaction = transaction;
@@ -491,6 +482,7 @@ public class InventoryDatabase
             parentId = result == DBNull.Value ? null : Convert.ToInt32(result);
         }
 
+        // Update item name and checksum
         using var update = connection.CreateCommand();
         update.Transaction = transaction;
         update.CommandText = """
@@ -504,14 +496,19 @@ public class InventoryDatabase
 
         bool changed = update.ExecuteNonQuery() > 0;
         transaction.Commit();
+
+        // Update backup
         if (changed) CreateBackup();
         return changed;
     }
 
+    // Deletes Item
     public bool DeleteItem(int id)
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
+
+        // Delete item, its existance does not needed to be confirmed
         command.CommandText = "DELETE FROM Items WHERE Id = $id;";
         command.Parameters.AddWithValue("$id", id);
         bool changed = command.ExecuteNonQuery() > 0;
@@ -519,6 +516,7 @@ public class InventoryDatabase
         return changed;
     }
 
+    // Adds custom field to an component
     public int AddCustomField(int itemId, string field, string value)
     {
         using var connection = OpenConnection();
@@ -526,6 +524,7 @@ public class InventoryDatabase
 
         int id;
 
+        // Creates field
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
@@ -540,6 +539,7 @@ public class InventoryDatabase
             id = Convert.ToInt32(command.ExecuteScalar());
         }
 
+        // Adds checksum
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
@@ -554,6 +554,9 @@ public class InventoryDatabase
         return id;
     }
 
+    // Gets custom fields for an component
+    // AI generated using GetAllItems() {deleted function} as a base
+    // Functionality Verified
     public List<CustomField> GetCustomFields(int itemId)
     {
         var fields = new List<CustomField>();
@@ -561,6 +564,8 @@ public class InventoryDatabase
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
 
+
+        // Gets all fields for an item from database
         command.CommandText = """
             SELECT Id, ItemId, Field, Value, Checksum
             FROM CustomFields
@@ -570,6 +575,8 @@ public class InventoryDatabase
         command.Parameters.AddWithValue("$itemId", itemId);
 
         using var reader = command.ExecuteReader();
+
+        // Takes results and parses to be usable
         while (reader.Read())
         {
             int id = reader.GetInt32(0);
@@ -592,11 +599,15 @@ public class InventoryDatabase
         return fields;
     }
 
+    // Updates a custom field
+    // AI generated using UpdateItem() as a base
+    // Functionality Verified
     public bool UpdateCustomField(int itemId, int fieldId, string field, string value)
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
 
+        // Update command
         command.CommandText = """
             UPDATE CustomFields
             SET Field = $field, Value = $value, Checksum = $checksum
@@ -610,6 +621,7 @@ public class InventoryDatabase
             GenerateChecksum(fieldId, itemId, field, value));
 
         bool changed = command.ExecuteNonQuery() > 0;
+        // Update backup
         if (changed) CreateBackup();
         return changed;
     }
@@ -618,6 +630,8 @@ public class InventoryDatabase
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
+
+        // Delete sql command
         command.CommandText = """
             DELETE FROM CustomFields
             WHERE Id = $fieldId AND ItemId = $itemId;
@@ -625,10 +639,13 @@ public class InventoryDatabase
         command.Parameters.AddWithValue("$itemId", itemId);
         command.Parameters.AddWithValue("$fieldId", fieldId);
         bool changed = command.ExecuteNonQuery() > 0;
+
+        // Update backup
         if (changed) CreateBackup();
         return changed;
     }
 
+    // Adds notification to an item
     public int AddNotification(int itemId, string notification, string date)
     {
         using var connection = OpenConnection();
@@ -665,6 +682,9 @@ public class InventoryDatabase
         return id;
     }
 
+    // Gets all notifications for an item
+    // AI generated using GetAllItems() {deleted function} as a base
+    // Functionality Verified
     public List<InventoryNotification> GetNotifications(int itemId)
     {
         var notifications = new List<InventoryNotification>();
@@ -672,6 +692,7 @@ public class InventoryDatabase
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
 
+        // Gat all notifications command
         command.CommandText = """
             SELECT Id, ItemId, Notification, Date, Checksum
             FROM Notifications
@@ -680,6 +701,8 @@ public class InventoryDatabase
             """;
         command.Parameters.AddWithValue("$itemId", itemId);
 
+
+        // Parses return
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
@@ -704,6 +727,9 @@ public class InventoryDatabase
         return notifications;
     }
 
+    // Gets all notifications for an item
+    // AI generated using GetAllItems() {deleted function} as a base
+    // Functionality Verified
     public List<InventoryNotification> GetAllNotifications()
     {
         var notifications = new List<InventoryNotification>();
@@ -711,12 +737,14 @@ public class InventoryDatabase
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
 
+        // Get all command
         command.CommandText = """
             SELECT Id, ItemId, Notification, Date, Checksum
             FROM Notifications
             ORDER BY Date;
             """;
 
+        // Parse result
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
@@ -741,12 +769,17 @@ public class InventoryDatabase
         return notifications;
     }
 
+
+    // Update notifications
+    // AI generated using UpdateItem() as a base
+    // Functionality Verified
     public bool UpdateNotification(
         int itemId, int notificationId, string notification, string date)
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
 
+        // Update command
         command.CommandText = """
             UPDATE Notifications
             SET Notification = $notification, Date = $date, Checksum = $checksum
@@ -764,10 +797,15 @@ public class InventoryDatabase
         return changed;
     }
 
+    // Delete notification
+    // AI Generated using Delete Item as base
+    // Functionality Verifyed
     public bool DeleteNotification(int notificationId)
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
+
+        // Delete command
         command.CommandText = """
             DELETE FROM Notifications
             WHERE Id = $notificationId;
@@ -778,16 +816,14 @@ public class InventoryDatabase
         return changed;
     }
 
-    /// <summary>
-    /// Stores a file's complete contents in SQLite and associates it with an item.
-    /// The content type is optional; unknown file types use application/octet-stream.
-    /// </summary>
+    // Adds a file in byte format default to stream filetype
     public int AddFile(
         int itemId,
         string fileName,
         byte[] fileData,
         string contentType = "application/octet-stream")
     {
+        // Verify Filename and data is valid
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(fileData);
 
@@ -799,6 +835,8 @@ public class InventoryDatabase
 
         int id;
 
+
+        // Execute add file command
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
@@ -818,6 +856,7 @@ public class InventoryDatabase
             id = Convert.ToInt32(command.ExecuteScalar());
         }
 
+        // Add checksum
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
@@ -837,29 +876,27 @@ public class InventoryDatabase
         return id;
     }
 
-    /// <summary>
-    /// Adds a file from a path. The file is copied into the database;
-    /// the original file can subsequently be moved or deleted.
-    /// </summary>
+    // Adds file auto detects file type
     public int AddFile(int itemId, string filePath, string? contentType = null)
     {
+        // Verfiy arguments
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
         string fullPath = Path.GetFullPath(filePath);
         string fileName = Path.GetFileName(fullPath);
+
+        // Extract file to byte array
         byte[] data = File.ReadAllBytes(fullPath);
 
+        // Get file type if not speciftyed
         if (string.IsNullOrWhiteSpace(contentType))
             contentType = GetContentTypeFromExtension(Path.GetExtension(fileName));
 
+        // Call other function to handle adding the file to database after data is extracted into byte array
         return AddFile(itemId, fileName, data, contentType);
     }
 
-    /// <summary>
-    /// Returns file metadata for an item without returning file contents.
-    /// Each file's checksum is still verified against its stored contents.
-    /// Use GetFile(itemId, fileId) to retrieve a file's bytes.
-    /// </summary>
+    // Gets all files for a speciftic component
     public List<InventoryFile> GetFiles(int itemId)
     {
         var files = new List<InventoryFile>();
@@ -900,15 +937,13 @@ public class InventoryDatabase
         return files;
     }
 
-    /// <summary>
-    /// Retrieves one file, including its contents, after verifying its checksum.
-    /// Returns null if the file does not belong to the specified item or does not exist.
-    /// </summary>
+    // Gets a file with a specific id
     public InventoryFile? GetFile(int fileId)
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
 
+        // Get command
         command.CommandText = """
             SELECT Id, ItemId, FileName, ContentType, FileData, Checksum
             FROM InventoryFiles
@@ -920,6 +955,7 @@ public class InventoryDatabase
         if (!reader.Read())
             return null;
 
+        // Parse return
         int id = reader.GetInt32(0);
         int ownerId = reader.GetInt32(1);
         string fileName = reader.GetString(2);
@@ -940,11 +976,13 @@ public class InventoryDatabase
         };
     }
 
+    // Deletes a file
     public bool DeleteFile(int fileId)
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
 
+        // Delete command
         command.CommandText = """
             DELETE FROM InventoryFiles
             WHERE Id = $fileId;
@@ -958,6 +996,8 @@ public class InventoryDatabase
         return changed;
     }
 
+
+    // Gets a files file type
     private static string GetContentTypeFromExtension(string extension)
     {
         return extension.ToLowerInvariant() switch
@@ -984,7 +1024,7 @@ public class InventoryDatabase
     }
 
     // Returns only immediate children. Their fields, notifications, files, and
-    // descendants are not loaded.
+    // descendants are not loaded to prevent loading full database at once
     public List<InventoryItem> GetChildren(int parentId)
     {
         var children = new List<InventoryItem>();
@@ -992,6 +1032,7 @@ public class InventoryDatabase
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
 
+        // Get children command
         command.CommandText = """
             SELECT Id, Name, ParentId, Checksum
             FROM Items
@@ -1000,6 +1041,7 @@ public class InventoryDatabase
             """;
         command.Parameters.AddWithValue("$parentId", parentId);
 
+        // Parse resutls
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
@@ -1023,7 +1065,6 @@ public class InventoryDatabase
     }
 
     // Populates only this item's fields, notifications, and file metadata.
-    // Children are intentionally not fetched; call GetChildren(item.Id) when needed.
     public void PopulateItem(InventoryItem item)
     {
         item.Fields = GetCustomFields(item.Id);
@@ -1032,6 +1073,7 @@ public class InventoryDatabase
     }
 
     // Returns root items only. No descendants or details are loaded.
+    // Replacement for GetAllItems()
     public List<InventoryItem> GetAllSystems()
     {
         var systems = new List<InventoryItem>();
@@ -1039,6 +1081,7 @@ public class InventoryDatabase
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
 
+        // Get all compoents that do not have parrent
         command.CommandText = """
             SELECT Id, Name, ParentId, Checksum
             FROM Items
@@ -1046,6 +1089,7 @@ public class InventoryDatabase
             ORDER BY Id;
             """;
 
+        // Parse results
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
@@ -1068,13 +1112,13 @@ public class InventoryDatabase
     }
 
     // Checks SQLite's internal structure and every row checksum.
-    // This overload is also used to validate a backup before trusting it.
     public bool VerifyDatabaseIntegrity()
     {
         using var connection = OpenConnection();
         return VerifyDatabaseIntegrity(connection);
     }
 
+    // Verify the entire databse throw error if there is anything wrong
     private static bool VerifyDatabaseIntegrity(SqliteConnection connection)
     {
         using (var integrityCommand = connection.CreateCommand())
@@ -1089,6 +1133,7 @@ public class InventoryDatabase
             }
         }
 
+        // Verify all items
         using (var command = connection.CreateCommand())
         {
             command.CommandText = "SELECT Id, Name, ParentId, Checksum FROM Items ORDER BY Id;";
@@ -1105,6 +1150,7 @@ public class InventoryDatabase
             }
         }
 
+        // Verify all custom fields
         using (var command = connection.CreateCommand())
         {
             command.CommandText = "SELECT Id, ItemId, Field, Value, Checksum FROM CustomFields ORDER BY Id;";
@@ -1122,6 +1168,7 @@ public class InventoryDatabase
             }
         }
 
+        // Verfiy all Notifications
         using (var command = connection.CreateCommand())
         {
             command.CommandText = "SELECT Id, ItemId, Notification, Date, Checksum FROM Notifications ORDER BY Id;";
@@ -1140,6 +1187,7 @@ public class InventoryDatabase
             }
         }
 
+        // Verify all files
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
@@ -1166,11 +1214,7 @@ public class InventoryDatabase
         return true;
     }
 
-    /// <summary>
-    /// Creates a consistent SQLite snapshot in a temporary file, verifies it,
-    /// and only then replaces the previous known-good backup.
-    /// Call this after a complete logical write operation has committed.
-    /// </summary>
+    // Creates a backup file if database is in good state
     public void CreateBackup()
     {
         // Never overwrite a known-good backup with data that fails validation.
@@ -1178,6 +1222,7 @@ public class InventoryDatabase
 
         string temporaryBackupPath = _backupPath + ".tmp";
 
+        // Try to create backup database
         try
         {
             if (File.Exists(temporaryBackupPath))
@@ -1220,11 +1265,7 @@ public class InventoryDatabase
         }
     }
 
-    /// <summary>
-    /// Restores the primary database from the backup only if the backup itself
-    /// passes SQLite integrity_check and all row checksums.
-    /// Ensure the application has closed other database connections first.
-    /// </summary>
+    // If anything is wrong pulls from backup database
     public bool RestoreBackup()
     {
         if (!File.Exists(_backupPath))
@@ -1299,6 +1340,7 @@ public class InventoryDatabase
         }
     }
 
+    // removes sql temp files for actions
     private static void DeleteSqliteSidecarFiles(string databasePath)
     {
         string[] sidecars =
@@ -1315,6 +1357,7 @@ public class InventoryDatabase
         }
     }
 
+    // Exports the database using the backup command to the destination
     public void ExportDatabase(string destinationPath)
     {
         string fullPath = Path.GetFullPath(destinationPath);
@@ -1345,13 +1388,18 @@ public class InventoryDatabase
         VerifyDatabaseIntegrity(verifyConnection);
     }
 
+
+    // Given a database path improts the database
+    // Mostly made by hand had issues debugging and used AI as assistant in finishing and debugging
     public void ImportDatabase(string sourcePath)
     {
+        // Verify database file
         if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
             throw new FileNotFoundException("The selected database could not be found.");
     
         string fullSourcePath = Path.GetFullPath(sourcePath);
     
+        // Make sure if the database actually needs to be imported
         if (string.Equals(fullSourcePath, _databasePath, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(fullSourcePath, _backupPath, StringComparison.OrdinalIgnoreCase))
         {
@@ -1373,6 +1421,7 @@ public class InventoryDatabase
         // Validate its integrity and checksums before importing anything.
         VerifyDatabaseIntegrity(source);
     
+        // Verify all forign keys are valid
         using (var check = source.CreateCommand())
         {
             check.CommandText = "PRAGMA foreign_key_check;";
@@ -1397,6 +1446,7 @@ public class InventoryDatabase
     
             using var reader = command.ExecuteReader();
     
+            // Pull all items in import database
             while (reader.Read())
             {
                 items.Add((
@@ -1442,6 +1492,7 @@ public class InventoryDatabase
     
                     int newId;
     
+                    // Inssert improrted item into current database
                     using (var insert = target.CreateCommand())
                     {
                         insert.Transaction = transaction;
@@ -1459,6 +1510,7 @@ public class InventoryDatabase
                         newId = Convert.ToInt32(insert.ExecuteScalar());
                     }
     
+                    // Update checksum
                     using (var update = target.CreateCommand())
                     {
                         update.Transaction = transaction;
@@ -1504,9 +1556,11 @@ public class InventoryDatabase
                     string field = reader.GetString(1);
                     string value = reader.GetString(2);
     
+                    // Map old ID to the new ID
                     int newItemId = idMap[oldItemId];
                     int newId;
     
+                    // Insert imprted custom field into current database
                     using (var insert = target.CreateCommand())
                     {
                         insert.Transaction = transaction;
@@ -1554,11 +1608,13 @@ public class InventoryDatabase
     
                 while (reader.Read())
                 {
+                    // map the new id from the old id
                     int newItemId = idMap[reader.GetInt32(0)];
                     string notification = reader.GetString(1);
                     string date = reader.GetString(2);
                     int newId;
     
+                    // Insert imprted notification into current database
                     using (var insert = target.CreateCommand())
                     {
                         insert.Transaction = transaction;
@@ -1606,6 +1662,7 @@ public class InventoryDatabase
     
                 while (reader.Read())
                 {
+                    // map old id to new id
                     int newItemId = idMap[reader.GetInt32(0)];
                     string fileName = reader.GetString(1);
                     string contentType = reader.GetString(2);
@@ -1613,6 +1670,7 @@ public class InventoryDatabase
     
                     int newId;
     
+                    // Insert imprted file into current database
                     using (var insert = target.CreateCommand())
                     {
                         insert.Transaction = transaction;
@@ -1664,6 +1722,8 @@ public class InventoryDatabase
         CreateBackup();
     }
 
+    // Adds test data for debugging
+    // Data made by AI, but at least one for each category was made by hand to show the AI how to do it
     public void AddTestData()
     {
         // Prevent adding duplicate test systems.
@@ -1691,7 +1751,7 @@ public class InventoryDatabase
         AddCustomField(pc, "Purchase Cost", "1800");
         AddCustomField(pc, "Serial Number", "TEST-PC-001");
 
-        // Add notification.
+        // Add notifications, one future, one close future, one past
         AddNotification(
             pc,
             "Replace thermal paste",
