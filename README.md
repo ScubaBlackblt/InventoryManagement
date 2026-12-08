@@ -1,50 +1,56 @@
+AI used to make README in markdown format, all content was made by human and output verified by human
 # InventoryManagement
-Packages/Software needed needed
 
-Windows
+A local desktop application for managing personal inventory, components, files, and warranty information.
 
-Local Devlopment:
-  VS Code
-    C# Dev Kit Extension
-    .Net MAUI
+## Development Environment
 
-Deployment Maker:
-  Visual Studio
-    .NET Multi-Platform App UI Devlopment
-    ASP.Net and Web devlopment
-    .NET Desktop Devlopment
+**Platform:** Windows
 
+### Required Software
 
-Location to point IDE
-  VS Code:
-    .../InventoryManagment/MauiHybridApp1/
+| Software | Purpose | Required Components |
+|---|---|---|
+| Visual Studio Code | Local development | C# Dev Kit, .NET MAUI |
+| Visual Studio | Building and packaging | .NET Multi-platform App UI Development, ASP.NET and Web Development, .NET Desktop Development |
 
-  Visual Studio:
-    ...InventoryManagement/MauiHybridApp1/MauiHybridApp1.csproj
+### IDE Project Locations
 
+| IDE | Open This Folder/File |
+|---|---|
+| Visual Studio Code | `InventoryManagment/MauiHybridApp1/` |
+| Visual Studio | `InventoryManagement/MauiHybridApp1/MauiHybridApp1.csproj` |
 
+---
 
-MauiHybridApp1 – Build, Development, and Installation Guide
+## Build, Development, and Installation Guide
 
-1. Switching Between Development and Installer Builds
+### 1. Switching Between Development and Installer Builds
 
-The application has two configurations: Development and Installer. Switching between them requires changing the WindowsPackageType setting in the project file and the launch profile in launchSettings.json.
+The application supports two Windows configurations:
 
-Development Configuration
+- **Development:** Runs the application directly without MSIX packaging.
+- **Installer:** Packages the application as an installable MSIX package.
 
-Use this configuration when actively using the project through Visual Studio.
+Switching between configurations requires changing the `WindowsPackageType` setting in the project file and the launch profile in `launchSettings.json`.
 
-MauiHybridApp1.csproj
+#### Development Configuration
 
+Use this configuration when actively developing and testing the application.
+
+**MauiHybridApp1.csproj**
+
+```xml
 <!-- Windows MSIX Packaging -->
-<!-- Make Windows package -->
 <!-- <WindowsPackageType>MSIX</WindowsPackageType> -->
 
 <!-- Local Debug -->
 <WindowsPackageType>None</WindowsPackageType>
+```
 
-Properties/launchSettings.json
+**Properties/launchSettings.json**
 
+```json
 {
   "profiles": {
     "Windows Machine": {
@@ -53,32 +59,32 @@ Properties/launchSettings.json
     }
   }
 }
+```
 
-Purpose:
+**Purpose:**
 
-Runs the application directly through Visual Studio.
+- Runs the application directly through Visual Studio Code or Visual Studio.
+- Supports normal debugging and breakpoints.
+- Does not require installing an MSIX package.
+- Useful for testing code changes during development.
 
-Allows normal debugging with breakpoints.
-
-Does not require installing an MSIX package.
-
-Useful for testing code changes during development.
-
-Installer Configuration
+#### Installer Configuration
 
 Use this configuration when creating an installable version of the application or testing the packaged application.
 
-MauiHybridApp1.csproj
+**MauiHybridApp1.csproj**
 
+```xml
 <!-- Windows MSIX Packaging -->
-<!-- Make Windows package -->
 <WindowsPackageType>MSIX</WindowsPackageType>
 
 <!-- Local Debug -->
 <!-- <WindowsPackageType>None</WindowsPackageType> -->
+```
 
-Properties/launchSettings.json
+**Properties/launchSettings.json**
 
+```json
 {
   "profiles": {
     "Windows Machine": {
@@ -87,102 +93,105 @@ Properties/launchSettings.json
     }
   }
 }
+```
 
+---
 
-2. Creating an Installer
+### 2. Creating an Installer
 
 To create an installer for distribution:
 
-Switch the project to the Installer configuration described above.
+1. Switch the project to the **Installer Configuration** described above.
+2. Open the solution in Visual Studio.
+3. Select **Release** from the build configuration dropdown.
+4. Right-click the `MauiHybridApp1` project in Solution Explorer.
+5. Select **Publish**.
+6. Choose the MSIX packaging option.
+7. Complete the publishing process.
 
-Open the solution in Visual Studio.
+The publishing output should contain the MSIX package and its associated signing certificate. Depending on the publishing configuration, it may also include dependency files.
 
-Select Release from the build configuration dropdown.
+#### Signing Certificate
 
-Right-click the MauiHybridApp1 project in Solution Explorer.
+The MSIX package must be signed with a certificate trusted by the computer installing the application.
 
-Select Publish.
+If you do not already have a signing certificate, you will need to create one.
 
-Choose the MSIX packaging option.
+To locate or create a certificate:
 
-Complete the publishing process.
+1. Right-click `MauiHybridApp1` in Visual Studio Solution Explorer.
+2. Select **Properties**.
+3. Navigate to the **Package** or **Packaging** section.
+4. Find the **Signing** settings.
+5. Select an existing certificate or create a new test certificate.
 
-The publishing output should contain the MSIX package and its associated certificate. Depending on the publishing configuration, it may also include dependency files.
+The certificate's publisher name must match the publisher specified in the application package. When using an existing certificate, make sure it matches the package publisher.
 
-Files Required for Distribution
+**Important:** The certificate is used to sign the MSIX package. The `.cer` file is the public certificate that must be distributed alongside the installer so other computers can trust the application.
 
-The following files should be provided to anyone installing the application:
+When creating a certificate, you do not need to specify the Windows `Trusted People` certificate store. That store is selected later when installing the certificate on another computer.
 
-File    Purpose
-.msix   Main application installer
-.cer    Public signing certificate
+#### Files Required for Distribution
 
+| File | Purpose |
+|---|---|
+| `.msix` | Main application installer |
+| `.cer` | Public signing certificate used to establish trust |
 
-3. Installing the Application on Another Computer
+Make sure to provide both files to anyone installing the application.
 
-Because the application uses a self-signed certificate, Windows must trust the certificate before allowing the MSIX package to install.
+---
 
-Step 1: Transfer the Installation Files
+### 3. Installing the Application on Another Computer
+
+The application uses a signing certificate. Windows must trust this certificate before allowing the MSIX package to install.
+
+#### Step 1: Transfer the Installation Files
 
 Copy the following files to the computer where the application will be installed:
 
-The .msix installer.
+- The `.msix` installer.
+- The `.cer` signing certificate.
 
-The .cer certificate.
+#### Step 2: Install the Signing Certificate
 
+1. Double-click the `.cer` certificate file.
+2. Select **Install Certificate**.
+3. Choose **Local Machine**.
+4. Approve the administrator permission prompt if requested.
+5. Select **Place all certificates in the following store**.
+6. Click **Browse**.
+7. Select **Trusted People**.
+8. Click **OK** and finish the certificate installation.
 
-Step 2: Install the Signing Certificate
+#### Step 3: Install the Application
 
-Double-click the .cer certificate file.
+1. Double-click the `.msix` installer.
+2. Windows App Installer should open.
+3. Review the application information.
+4. Click **Install**.
+5. Wait for installation to complete.
+6. Launch the application from the Windows Start Menu.
 
-Select Install Certificate.
+**Troubleshooting:** If Windows reports that a required framework is missing, install the corresponding dependency included with the publishing output or the required Windows App Runtime.
 
-Choose Local Machine.
+---
 
-Approve the administrator permission prompt if requested.
+### 4. Running the Application Locally
 
-Select Place all certificates in the following store.
+To run the application in development mode:
 
-Click Browse.
+1. Make sure `MauiHybridApp1.csproj` is configured for **Development Configuration**.
+2. Make sure `Properties/launchSettings.json` matches the Development Configuration.
+3. Open the project folder in Visual Studio Code.
+4. Select the **Run and Debug** tab from the left sidebar.
+5. Click **Run and Debug** to start the application.
 
-Select Trusted People.
+#### Development Test Data
 
-Click OK and finish the certificate installation.
+When running in development mode, test data is automatically generated.
 
-The certificate publisher must match the publisher specified in the application package.
+- A test system named `TEST-Gaming PC` is added to the database.
+- Deleting `TEST-Gaming PC` will cause the test data to be automatically generated again.
 
-Current application publisher:
-
-CN=PFW_SoftwareEngi_Team
-
-Step 3: Install the Application
-
-Double-click the .msix installer.
-
-Windows App Installer should open.
-
-Review the application information.
-
-Click Install.
-
-Wait for installation to complete.
-
-Launch the application from the Windows Start Menu.
-
-If Windows reports that a required framework is missing, install the corresponding dependency included with the publishing output or the required Windows App Runtime.
-
-
-4. Local Development Running
-Make sure that 
-Properties/launchSettings.json
-and
-MauiHybridApp1.csproj
-
-Match the setting above and project is open in visual studio
-
-On the left sidebar click the debug tab and click "Run and Debug"
-
-Project will start
-
-In this mode there is test data automatically generated.
-Deleting the TEST-Gaming PC will cause the test data to be re added to database
+> **Development only:** This behavior is intended for testing and does not represent normal production data handling.
