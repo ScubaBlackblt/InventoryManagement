@@ -555,7 +555,7 @@ public class InventoryDatabase
     }
 
     // Gets custom fields for an component
-    // AI generated using GetAllItems() {deleted function} as a base
+    // AI generated using GetAllItems() {deleted function} as a base to avoid writed very similar code sql command -> process results
     // Functionality Verified
     public List<CustomField> GetCustomFields(int itemId)
     {
@@ -600,7 +600,7 @@ public class InventoryDatabase
     }
 
     // Updates a custom field
-    // AI generated using UpdateItem() as a base
+    // AI generated using UpdateItem() as a base to avoid writed very similar code sql command -> process results
     // Functionality Verified
     public bool UpdateCustomField(int itemId, int fieldId, string field, string value)
     {
@@ -626,6 +626,9 @@ public class InventoryDatabase
         return changed;
     }
 
+    // Deletes a custom field
+    // AI generated using DeleteItem() as a base to avoid writed very similar code sql command -> process results
+    // Functionality Verified
     public bool DeleteCustomField(int itemId, int fieldId)
     {
         using var connection = OpenConnection();
@@ -653,6 +656,7 @@ public class InventoryDatabase
 
         int id;
 
+        // Add notification SQL command
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
@@ -667,6 +671,7 @@ public class InventoryDatabase
             id = Convert.ToInt32(command.ExecuteScalar());
         }
 
+        // Update to add checksum
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
@@ -678,12 +683,13 @@ public class InventoryDatabase
         }
 
         transaction.Commit();
+        // Backs up changes
         CreateBackup();
         return id;
     }
 
     // Gets all notifications for an item
-    // AI generated using GetAllItems() {deleted function} as a base
+    // AI generated using GetAllItems() {deleted function} as a base to avoid writed very similar code sql command -> process results
     // Functionality Verified
     public List<InventoryNotification> GetNotifications(int itemId)
     {
@@ -728,7 +734,7 @@ public class InventoryDatabase
     }
 
     // Gets all notifications for an item
-    // AI generated using GetAllItems() {deleted function} as a base
+    // AI generated using GetAllItems() {deleted function} as a base to avoid writed very similar code sql command -> process results
     // Functionality Verified
     public List<InventoryNotification> GetAllNotifications()
     {
@@ -771,7 +777,7 @@ public class InventoryDatabase
 
 
     // Update notifications
-    // AI generated using UpdateItem() as a base
+    // AI generated using UpdateItem() as a base to avoid writed very similar code sql command -> process results
     // Functionality Verified
     public bool UpdateNotification(
         int itemId, int notificationId, string notification, string date)
@@ -798,7 +804,7 @@ public class InventoryDatabase
     }
 
     // Delete notification
-    // AI Generated using Delete Item as base
+    // AI Generated using Delete Item as base to avoid writed very similar code sql command -> process results
     // Functionality Verifyed
     public bool DeleteNotification(int notificationId)
     {
@@ -812,6 +818,8 @@ public class InventoryDatabase
             """;
         command.Parameters.AddWithValue("$notificationId", notificationId);
         bool changed = command.ExecuteNonQuery() > 0;
+
+        // Update backup with changes
         if (changed) CreateBackup();
         return changed;
     }
@@ -872,6 +880,8 @@ public class InventoryDatabase
         }
 
         transaction.Commit();
+
+        // Update backup
         CreateBackup();
         return id;
     }
@@ -1391,6 +1401,8 @@ public class InventoryDatabase
 
     // Given a database path improts the database
     // Mostly made by hand had issues debugging and used AI as assistant in finishing and debugging
+    // had isssue with getting children to link correctly AI adeintied the issues and solved using a dictionary
+    // Functionality verifyed
     public void ImportDatabase(string sourcePath)
     {
         // Verify database file

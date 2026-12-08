@@ -529,7 +529,8 @@ else
     private async Task SelectUploadFile(int itemId)
     {
         // Opens file exporer to select file to upload
-        var file = await Microsoft.Maui.Storage.FilePicker.Default.PickAsync();        if (file == null)
+        var file = await Microsoft.Maui.Storage.FilePicker.Default.PickAsync();
+        if (file == null)
         {
             return;
         }
