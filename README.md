@@ -1,4 +1,26 @@
 # InventoryManagement
+Packages/Software needed needed
+
+Windows
+
+Local Devlopment:
+  VS Code
+    C# Dev Kit Extension
+    .Net MAUI
+
+Deployment Maker:
+  Visual Studio
+    .NET Multi-Platform App UI Devlopment
+    ASP.Net and Web devlopment
+    .NET Desktop Devlopment
+
+
+Location to point IDE
+  VS Code:
+    .../InventoryManagment/MauiHybridApp1/
+
+  Visual Studio:
+    ...InventoryManagement/MauiHybridApp1/MauiHybridApp1.csproj
 
 
 
@@ -148,3 +170,19 @@ Wait for installation to complete.
 Launch the application from the Windows Start Menu.
 
 If Windows reports that a required framework is missing, install the corresponding dependency included with the publishing output or the required Windows App Runtime.
+
+
+4. Local Development Running
+Make sure that 
+Properties/launchSettings.json
+and
+MauiHybridApp1.csproj
+
+Match the setting above and project is open in visual studio
+
+On the left sidebar click the debug tab and click "Run and Debug"
+
+Project will start
+
+In this mode there is test data automatically generated.
+Deleting the TEST-Gaming PC will cause the test data to be re added to database
