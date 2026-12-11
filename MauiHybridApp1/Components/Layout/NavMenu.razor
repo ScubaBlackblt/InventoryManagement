@@ -83,6 +83,7 @@
 
             await InvokeAsync(StateHasChanged);
 
+            // Makes download file name unique and throws in downloads folder
             var file = await Windows.Storage.DownloadsFolder.CreateFileAsync(
                 "InventoryDatabase.db",
                 Windows.Storage.CreationCollisionOption.GenerateUniqueName);
@@ -102,6 +103,7 @@
         }
     }
 
+    // Upload database
     private async Task UploadDatabase()
     {
         try
@@ -110,6 +112,7 @@
 
             await InvokeAsync(StateHasChanged);
 
+            // Opens up file explorer to select database file, restricts to .db files
             var file = await Microsoft.Maui.Storage.FilePicker.Default.PickAsync(
                 new PickOptions
                 {
@@ -127,6 +130,7 @@
                 return;
             }
             
+            // Imports database into backend
             Database.ImportDatabase(file.FullPath);
 
             databaseMessage = "Database imported successfully!";

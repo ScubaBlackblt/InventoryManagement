@@ -533,11 +533,14 @@ else
 
     private async Task SelectUploadFile(int itemId)
     {
-        var file = await Microsoft.Maui.Storage.FilePicker.Default.PickAsync();        if (file == null)
+        // Opens file exporer to select file to upload
+        var file = await Microsoft.Maui.Storage.FilePicker.Default.PickAsync();
+        if (file == null)
         {
             return;
         }
 
+        // Add file to database
         await AddFile(itemId, file.FullPath);
     }
 
@@ -555,6 +558,7 @@ else
         await LoadItem();
     }
 
+    // Works to download file
     private async Task DownloadFile(int fileId)
     {
         try
@@ -580,6 +584,7 @@ else
                     Windows.Storage.CreationCollisionOption.GenerateUniqueName
                 );
 
+            // Opens stream to write data to download file
             await using var output = await destination.OpenStreamForWriteAsync();
 
             byte[] data = file.Data;
@@ -589,15 +594,20 @@ else
             long totalBytes = data.LongLength;
             long bytesWriten = 0;
 
+            // Writes data to file in chucnks
             for (int offset = 0; offset < totalBytes;)
             {
+                // Size of scection   max buffer size  or   whatever is left to add
                 int subsectionSize = Math.Min(bufferSize, (int)(totalBytes - offset));
 
+                // Writes the data to the file
                 await output.WriteAsync(data, offset, subsectionSize);
 
+                // Updates offset to start of what has not been written
                 bytesWriten += subsectionSize;
                 offset += subsectionSize;
 
+                // Updates download progress for progress bar
                 downloadProgress = totalBytes == 0 ? 0 : (int) (bytesWriten * 100 / totalBytes);
                 await InvokeAsync(StateHasChanged);
             }

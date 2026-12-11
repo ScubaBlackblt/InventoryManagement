@@ -1,5 +1,4 @@
 
-// Local Debug
 
 {
  "profiles": {
@@ -9,14 +8,3 @@
    }
  }
 }
-
-// Installer
-
-// {
-//   "profiles": {
-//     "Windows Machine": {
-//       "commandName": "MsixPackage",
-//       "nativeDebugging": false
-//     }
-//   }
-// }
