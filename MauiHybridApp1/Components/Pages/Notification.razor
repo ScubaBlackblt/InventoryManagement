@@ -23,15 +23,12 @@ else
 {
     <!-- Notification Container -->
     <section>
-        @* <NotificationCard Title="Engine" Value="12/12/2024"/>
-        <NotificationCard Title="Computer" Value="11/18/2023"/> *@
+        <!-- Display each notification -->
         @foreach (var notification in notifications)
         {
             var item = Database.GetItem(notification.ItemId);
-            @* var isValidDate = DateTime.TryParse(notification.Date, out var parsedDate);
-            var formattedDate = isValidDate ? parsedDate.ToString("MM/dd/yyyy") : notification.Date; *@
 
-
+            <!-- For each notification, display its info -->
             <NotificationCard
                 @key="notification.Id"
                 CssClass="@GetDateCssClass(notification.Date)"
@@ -85,6 +82,7 @@ else
         await Loadnotifications();
     }
 
+    // Set up the styling class for the notifications depending on the date
     private string GetDateCssClass(string? dateString)
     {
         if (!DateTime.TryParse(dateString, out var targetDate))
@@ -99,6 +97,7 @@ else
         return "status-default";
     }
 
+    // code for the button that deletes all  notification
     private async Task DeleteAllOverdue()
     {
         // Loop through all notifications

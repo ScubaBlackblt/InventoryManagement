@@ -133,6 +133,7 @@
         await LoadSystems();
     }
 
+    // Get all of the top-level components (systems) from the DB
     private List<InventoryItem> LoadSystemTree()
     {
         var rootSystems = Database.GetAllSystems();
@@ -143,6 +144,7 @@
         return rootSystems;
     }
 
+    // Get details for each system
     private void LoadSystemDetails(InventoryItem item)
     {
         item.Notification = Database.GetNotifications(item.Id);
@@ -152,6 +154,7 @@
             LoadSystemDetails(child);
     }
 
+    // figure out how many expired notifications a system has
     private int GetOverdueCount(InventoryItem item)
     {
         DateTime today = DateTime.Today;
@@ -164,9 +167,5 @@
 
         return directOverdue + childrenOverdue;
     }
-
-    private int TotalOverdueNotifications =>
-        systems.Sum(system => GetOverdueCount(system));
-
     
 }

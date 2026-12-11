@@ -2,14 +2,17 @@
 @using InventoryManagment.Data
 @inject InventoryDatabase Database
 
-
+<!-- Create a card to hold and display system information -->
 <div class="system-card" style="position: relative; border: 1px solid #ccc; padding: 16px; margin: 10px;">
     @if (NotificationCount > 0)
     {
+        <!-- Display Notifications -->
         <span class="notification-badge" aria-label="@($"{NotificationCount} notifications")">
             @(NotificationCount > 99 ? "99+" : NotificationCount)
         </span>
     }
+
+    <!-- Display Title and options to edit, delete, and see more info -->
     @if (editingSystem)
     {
         <input type="text" class="system-input" @bind="editSystemName" />

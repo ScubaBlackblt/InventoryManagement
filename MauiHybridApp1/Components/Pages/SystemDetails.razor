@@ -38,6 +38,7 @@ else
                 OnSubmit="LoadItem"
             />            
 
+            <!-- FIELD SECTION -->
             @if (currentItem.Fields.Count == 0)
             {
                 <p>No custom fields have been added.</p>
@@ -51,7 +52,8 @@ else
                             <th>Value</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody> 
+                        <!-- Display each field -->
                         @foreach (var field in currentItem.Fields)
                         {
                             <tr @key="field.Id">
@@ -106,7 +108,7 @@ else
             }
         </section>
 
-        <!-- Notifications -->
+        <!-- NOTIFICATION SECTION -->
         <section class="info-section">
             <div class="info-section-header">
                 <h3>Notifications</h3>
@@ -133,6 +135,7 @@ else
                         </tr>
                     </thead>
                     <tbody>
+                        <!-- Display each notification -->
                         @foreach (var notification in currentItem.Notification)
                         {
                             <tr @key="notification.Id">
@@ -198,7 +201,7 @@ else
             }
         </section>
 
-        <!-- Files -->
+        <!-- FILE SECTION -->
         <section class="info-section">
             <div class="info-section-header">
                 <h3>Files</h3>
@@ -218,6 +221,7 @@ else
                         </tr>
                     </thead>
                     <tbody>
+                        <!-- Display each file -->
                         @foreach (var file in currentItem.Files)
                         {
                             <tr @key="file.Id">
@@ -253,7 +257,7 @@ else
             }
         </section>
 
-        <!-- Subcomponents -->
+        <!-- SUBCOMPONENT SECTION -->
         <section class="info-section">
 
             <div class="info-section-header">
@@ -280,6 +284,7 @@ else
                         </tr>
                     </thead>
                     <tbody>
+                        <!-- Display each subcomponent -->
                         @foreach (var component in subComponents)
                         {
                             <tr @key="component.Id">
